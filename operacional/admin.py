@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Bolsa, Bolsista, Supervisor, Setor
+from .models import Bolsa, Bolsista, Supervisor, Setor, Projeto, CategoriaProjeto, ParticipacaoProjeto
 # Register your models here.
 
 
@@ -25,10 +25,11 @@ class SupervisorAdmin(admin.ModelAdmin):
         'matricula',
         'email',
         'setor',
-        'is_supervisor_geral',
+        'is_supervisor_geral_bolsa',
+        'is_supervisor_geral_projeto',
         'ativo',
     )
-    list_filter = ('setor', 'is_supervisor_geral', 'ativo')
+    list_filter = ('setor', 'is_supervisor_geral_bolsa', 'is_supervisor_geral_projeto', 'ativo')
     search_fields = ('nome', 'matricula', 'email')
     ordering = ('nome',)
 
@@ -43,16 +44,45 @@ class BolsistaAdmin(admin.ModelAdmin):
         'email',
         'setor',
         'bolsa',
-        'supervisor',
         'ativo',
     )
-    list_filter = ('setor', 'bolsa', 'supervisor', 'ativo')
+    list_filter = ('setor', 'bolsa', 'ativo')
     search_fields = ('nome', 'matricula', 'cpf', 'email')
     ordering = ('nome',)
 
+@admin.register(Projeto)
+class ProjetoAdmin(admin.ModelAdmin):
+    list_display = (
+        'id',
+        'nome',
+        'categoria',
+        'numero_edital',
+        'data_inicio',
+        'data_fim',
+        'ativo',
+    )
+    list_filter = ('categoria', 'ativo')
+    search_fields = ('nome', 'numero_edital')
+    ordering = ('nome',)
 
+@admin.register(CategoriaProjeto)
+class CategoriaProjetoAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nome')
+    search_fields = ('nome',)
+    ordering = ('nome',)
 
-    
+@admin.register(ParticipacaoProjeto)
+class ParticipacaoProjetoAdmin(admin.ModelAdmin):
+    list_display = (
+        'id',
+        'bolsista',
+        'projeto',
+        'ativo',
+    )
+    list_filter = ('projeto', 'ativo')
+    search_fields = ('bolsista__nome', 'projeto__nome')
+    ordering = ('bolsista__nome', 'projeto__nome')
+
 # @admin.register(Bolsista)
 # class BolsistaAdmin(admin.ModelAdmin):
 #     list_display = ('nome', 'matricula', 'email', 'setor')
