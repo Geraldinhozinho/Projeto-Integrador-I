@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #f4f6f8;
+    font-family: "Open Sans", sans-serif;
+} 
+
+.login-container {
+    max-width: 400px;
+    margin: 40px auto;
+    background: white;
+    padding: 40px;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+    text-align: center;
+}
+.login-container h2 { 
+    margin-bottom: 10px; 
+    color: #2c3e50;
+}
+
+.login-form{
+    text-align: left;
+}
+
+.login-input {
+    width: 100%; 
+    padding: 10px; 
+    margin-bottom: 20px;
+    border: none; 
+    border-bottom: 2px solid #ccc;
+    font-size: 16px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.login-input:focus {
+    transition: 0.3s ease;
+    border-bottom: 2px solid #57ed40;
+}
+
+
+.login-button {
+    width: 100%; 
+    background-color: #27ae60; 
+    color: white;
+    padding: 12px; 
+    border: none; 
+    border-radius: 6px;
+    font-size: 16px; 
+    cursor: pointer; 
+    font-weight: bold;
+}
+.login-button:hover {
+    background-color: #219150; 
+}
+
+.height-msg{
+    height: 39px;
+}
+
+.login-messages {
+    margin-bottom: 15px;
+}
+
+.login-error {
+    color: #b42318;
+    background-color: #ffe5e5;
+    border: 1px solid #f5b5b5;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    
+}
