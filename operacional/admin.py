@@ -83,9 +83,7 @@ class SupervisorAdmin(admin.ModelAdmin):
 class BolsistaAdmin(admin.ModelAdmin):
     list_display = (
         'id',
-        'nome',
         'matricula',
-        'email',
         'setor',
         'ativo',
         'tem_bolsa_ativa',
@@ -93,13 +91,11 @@ class BolsistaAdmin(admin.ModelAdmin):
     )
     list_filter = ('ativo', 'setor')
     search_fields = (
-        'nome',
         'matricula',
         'email',
         'cpf',
     )
     list_select_related = ('setor',)
-    ordering = ('nome',)
 
 
 @admin.register(VinculoSupervisorProjeto)

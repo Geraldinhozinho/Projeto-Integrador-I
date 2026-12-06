@@ -87,10 +87,7 @@ class Supervisor(models.Model):
 
 class Bolsista(models.Model):
     """Bolsista que pode participar de bolsas e/ou projetos"""
-    nome = models.CharField(max_length=100)
     matricula = models.IntegerField()
-    email = models.EmailField()
-    cpf = models.CharField(max_length=11)
     # Vínculo com setor (para bolsistas de bolsa)
     setor = models.ForeignKey(Setor, on_delete=models.CASCADE, related_name="bolsistas", null=True, blank=True)
     cadastrado_por = models.ForeignKey(Supervisor, on_delete=models.SET_NULL, related_name="bolsistas_cadastrados", null=True, blank=True)
