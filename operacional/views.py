@@ -766,3 +766,9 @@ def aprovar_rejeitar_justificativa(request, justificativa_pk):
     if justificativa.frequencia:
         return redirect('ver_justificativa', frequencia_pk=justificativa.frequencia.pk)
     return redirect('frequencia')
+
+def projeto(request):
+    return render(request, 'operacional/projeto.html')
+
+def tarefa(request):
+    return render(request, 'operacional/tarefa.html')

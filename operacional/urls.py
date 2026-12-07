@@ -3,7 +3,8 @@ from .views import (Index, bolsas, bolsistas, agendas, frequencia, registrar_ent
                     registrar_saida, criar_justificativa, monitor_qrcode, registrar_ponto_qr, ver_justificativa, 
                     frequencia_bolsista_especifico, meus_bolsistas, registrar_ponto_manual, comprovantes_mensais, 
                     relatorio_frequencia, lista_justificativas_supervisor, aprovar_rejeitar_justificativa, login_simples, 
-                    logout_simples, lista_justificativas_bolsista)
+                    logout_simples, lista_justificativas_bolsista,
+                    projeto, tarefa)
 
 urlpatterns = [
     path('index/', Index, name='index'),
@@ -32,6 +33,9 @@ urlpatterns = [
     path('comprovantes-mensais/', comprovantes_mensais, name='comprovantes_mensais'),
     path('comprovantes-mensais/<int:bolsista_id>/', comprovantes_mensais, name='comprovantes_mensais_bolsista'),
     path('relatorio-frequencia/<int:bolsista_id>/<int:ano>/<int:mes>/', relatorio_frequencia, name='relatorio_frequencia'),
+
+    path('projeto/', projeto, name='projeto'),
+    path('tarefa/', tarefa, name='tarefa'),
 
     path('', login_simples, name='login_simples'),
     path('logout/', logout_simples, name='logout_simples'),

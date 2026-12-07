@@ -1,0 +1,132 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block main %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>projeto</title>
+    <link rel="stylesheet" href="{% static 'operacional/css/projeto.css' %}">
+</head>
+<div class="projeto-page">
+
+    <div class="projeto-breadcrumb">
+        <p>AQUI > ALI > NOS</p>
+    </div>
+
+    <div class="projeto-header">
+        <h1>Gestão de tarefas</h1>
+
+        <div class="projeto-actions">
+            <button type="button" class="btn-agenda">
+                Ver Agenda
+            </button>
+
+            <button type="button" class="btn-adicionar">
+                Adicionar Tarefa
+            </button>
+        </div>
+    </div>
+
+    <details class="projeto-panel dados-panel" open>
+        <p>Dados gerais</p>
+
+        <div class="dados-content">
+
+            <div class="dado-item">
+                <label>Nome:</label>
+                <span>{{ projeto.nome }}</span>
+            </div>
+
+            <div class="dado-item">
+                <label>Setor:</label>
+                <span>{{ projeto.setor }}</span>
+            </div>
+
+            <div class="dado-item">
+                <label>Coordenador:</label>
+                <span>{{ projeto.coordenador }}</span>
+            </div>
+
+            <div class="dado-item">
+                <label>Período:</label>
+                <span>{{ projeto.periodo }}</span>
+            </div>
+
+        </div>
+    </details>
+
+    <div class="projeto-tab">
+        <span>Visão geral</span>
+    </div>
+
+    <div class="projeto-content">
+
+        <details class="projeto-panel observacoes-panel" open>
+            <p>Observações gerais</p>
+
+            <div class="observacoes-content">
+
+                <div class="observacao-card">
+                    <h3>Sobre o projeto</h3>
+                    <p>{{ projeto.sobre }}</p>
+                </div>
+
+                <div class="observacao-card">
+                    <h3>Objetivos</h3>
+                    <p>{{ projeto.objetivos }}</p>
+                </div>
+
+            </div>
+        </details>
+
+        <details class="projeto-panel tarefas-panel" open>
+            <p>Tarefas do projeto</p>
+
+            <div class="tarefas-content">
+
+                <div class="tabela-container">
+                    <table class="tarefas-table">
+
+                        <thead>
+                            <tr>
+                                <th>Título</th>
+                                <th>Descrição</th>
+                                <th>Prazo</th>
+                                <th>Status</th>
+                                <th>Responsável</th>
+                                <th>Opções</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for tarefa in tarefas %}
+                                <tr>
+                                    <td>{{ tarefa.titulo }}</td>
+                                    <td>
+                                        {{ tarefa.descricao }}
+                                    </td>
+                                    <td>{{ tarefa.prazo }}</td>
+                                    <td><span class="status pendente">Pendente</span></td>
+                                    <td>{{ tarefa.responsavel }}</td>
+                                    <td>
+                                        <button class="btn-visualizar" title="Visualizar">
+                                            Imagem
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+        </details>
+
+    </div>
+
+</div>
+
+{% endblock %}
