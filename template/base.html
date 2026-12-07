@@ -1,17 +1,17 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Base</title>
+    <title>ClockIF</title>
+    <link rel="icon" type="image/svg" href="{% static 'img/Logo_clockIF.png' %}">
+
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
 
     {% block css_personalizado %}
-
     {% endblock %}
-
 </head>
 
 <body>
@@ -19,7 +19,7 @@
         <div class="layout">
             <header>
                 <div id="topo">
-                    <a href="{% url 'login_simples' %}"><img id="logo" src="{% static 'img/clockif_logo.svg' %}" alt=""></a>
+                    <a href="#"><img id="logo" src="{% static 'img/clockif_logo.svg' %}" alt=""></a>
                     <div id="botao_sino">
                         <span id="notificacao">21</span>
                         <div id="icon">
@@ -27,23 +27,42 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Dados do usuário logado -->
                 <div id="group_user">
                     <div id="user">
-                        <div id="icon_pessoa">
-                            <img id="pessoa" src="{% static 'img/user_dark.svg' %}" alt="">
-                        </div>
-                        <div style="display: flex; flex-direction: column; align-items: left;">
-                            <p>{{ request.session.user_nome|default:"Usuário" }}</p>
-                            {% if request.session.user_type == 'supervisor' %}
-                                <small style="color: #666; font-size: 0.75em;">Supervisor</small>
+                        <div id="icon_pessoa1">
+                            {% if request.session.foto_usuario %}
+                                <img class="foto-usuario" src="{{ request.session.foto_usuario }}" alt="Foto do usuário">
+                            {% else %}
+                                <div id="icon_pessoa">
+                                    <img id="pessoa" src="{% static 'img/user_dark.svg' %}" alt="">
+                                </div>
                             {% endif %}
                         </div>
+                        <div style="display: flex; flex-direction: column; align-items: left;">
+                            <!-- Nome vem do User do Django (preenchido via API no login) -->
+                            <p>{{ request.user.first_name|default:"Usuário" }}</p>
 
+                            <!-- Subtítulo com o tipo de usuário -->
+                            {% if request.session.tipo_usuario == 'supervisor' %}
+                            {% if request.session.tipo_supervisor == 'geral_bolsa' %}
+                            <small style="color: #666; font-size: 0.75em;">Supervisor Geral de Bolsa</small>
+                            {% elif request.session.tipo_supervisor == 'geral_projeto' %}
+                            <small style="color: #666; font-size: 0.75em;">Supervisor Geral de Projeto</small>
+                            {% else %}
+                            <small style="color: #666; font-size: 0.75em;">Supervisor</small>
+                            {% endif %}
+                            {% elif request.session.tipo_usuario == 'bolsista' %}
+                            <small style="color: #666; font-size: 0.75em;">Bolsista</small>
+                            {% endif %}
+                        </div>
                     </div>
                     <div id="user2">
                         <img id="pessoa2" src="{% static 'img/user.svg' %}" alt="">
                     </div>
                 </div>
+
                 <div id="search">
                     <img src="{% static 'img/search_dark.svg' %}" alt="search" id="search-icon">
                     <input type="text" placeholder="Buscar menu">
@@ -51,110 +70,74 @@
 
                 <nav>
                     <ul>
+                        <!-- Início (todos veem) -->
                         <li class="item_lista">
                             <div class="sub_item">
-                                <a class="links" href="{% url 'index' %}">
+                                <a class="links" href="#">
                                     <img src="{% static 'img/home.svg' %}" alt="">
                                     <p>Início</p>
                                 </a>
-
                             </div>
                         </li>
-                        {% if request.session.user_type == 'bolsista' %}
-                            <li class="item_lista">
-                                <div class="sub_item">
-                                    <button class="links" onclick="expandir('opcoes1')">
-                                        <img src="{% static 'img/user_grey.svg' %}" alt="">
-                                        <p>Bolsista</p>
-                                    </button>
-                                    <div id="opcoes1">
-                                        <a href="{% url 'frequencia' %}">Minhas Frequências</a>
-                                        <a href="{% url 'comprovantes_mensais' %}">Meus comprovantes mensais</a>
-                                    </div>
+
+                        <!-- Menu do BOLSISTA -->
+                        {% if request.session.tipo_usuario == 'bolsista' %}
+                        <li class="item_lista">
+                            <div class="sub_item">
+                                <button class="links" onclick="expandir('opcoes1')">
+                                    <img src="{% static 'img/user_grey.svg' %}" alt="">
+                                    <p>Bolsista</p>
+                                </button>
+                                <div id="opcoes1">
+                                    <a href="#">Minhas Frequências</a>
+                                    <a href="#">Meus comprovantes mensais</a>
+                                    <a href="#">Minhas Tarefas</a>
+                                    <a href="#">Minha Agenda</a>
                                 </div>
-                            </li>
+                            </div>
+                        </li>
                         {% endif %}
 
-                        {% if request.session.user_type == 'supervisor' %}
-                            <li class="item_lista">
-                                <div class="sub_item">
-                                    <button class="links" onclick="expandir('opcoes_supervisor')">
-                                        <img src="{% static 'img/user_teacher.svg' %}" alt="">
-                                        <p>Supervisor</p>
-                                    </button>
-                                    <div id="opcoes_supervisor">
-                                        <a href="{% url 'meus_bolsistas' %}">Meus Bolsistas</a>
-                                    </div>
+                        <!-- Menu do SUPERVISOR -->
+                        {% if request.session.tipo_usuario == 'supervisor' %}
+                        <li class="item_lista">
+                            <div class="sub_item">
+                                <button class="links" onclick="expandir('opcoes_supervisor')">
+                                    <img src="{% static 'img/user_teacher.svg' %}" alt="">
+                                    <p>Supervisor</p>
+                                </button>
+                                <div id="opcoes_supervisor">
+                                    <a href="#">Meus Bolsistas</a>
+                                    <a href="#">Frequências</a>
+                                    <a href="#">Justificativas</a>
+                                    <a href="#">Tarefas</a>
+                                    <a href="#">Minha Agenda</a>
+
+                                    {% if request.session.tipo_supervisor == 'geral_bolsa' %}
+                                    <a href="#">Gerenciar Setores</a>
+                                    <a href="#">Gerenciar Supervisores</a>
+                                    {% endif %}
+
+                                    {% if request.session.tipo_supervisor == 'geral_projeto' %}
+                                    <a href="#">Gerenciar Projetos</a>
+                                    <a href="#">Gerenciar Responsáveis</a>
+                                    {% endif %}
                                 </div>
-                            </li>
+                            </div>
+                        </li>
                         {% endif %}
-                        <!-- <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/document.svg' %}" alt="">
-                                <p>Documentos/Processos</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/user_teacher.svg' %}" alt="">
-                                <p>Ensino</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/globo.svg' %}" alt="">
-                                <p>Pesquisa</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/suitcase.svg' %}" alt="">
-                                <p>Extenção</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/laptop.svg' %}" alt="">
-                                <p>Tec. da Informação</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/concierge_bell.svg' %}" alt="">
-                                <p>Central de Serviços</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/graduation_hat.svg' %}" alt="">
-                                <p>Atividades Estudantis</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/mensage.svg' %}" alt="">
-                                <p>Comunicação Social</p>
-                            </a>
-                        </li>
-                        <li class="item_lista">
-                            <a class="links" href="">
-                                <img src="{% static 'img/metric.svg' %}" alt="">
-                                <p>Des. Institucional</p>
-                            </a>
-                        </li> -->
+
+                        <!-- Sair (todos veem) -->
                         <li class="item_lista_unic">
-                            <a class="links" href="{% url 'logout_simples' %}">
+                            <a class="links" href="{% url 'users:logout' %}">
                                 <img src="{% static 'img/exit.svg' %}" alt="">
                                 <p>Sair</p>
                             </a>
                         </li>
-
-
                     </ul>
                 </nav>
-
-
             </header>
+
             <div class="area-principal">
                 <main>
                     {% block main %}
@@ -169,10 +152,10 @@
             </div>
         </div>
     </div>
+
     <script src="{% static 'js/base.js' %}"></script>
 
     {% block js_personalizado %}
-
     {% endblock %}
 </body>
 

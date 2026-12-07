@@ -93,6 +93,23 @@ header {
     
 }
 
+#icon_pessoa1{
+    display: flex;
+    background-color: var(--white);
+    background-color: var(--white);
+    border-radius: 50%;
+    
+}
+
+.foto-usuario {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
 #pessoa{
     width: 20px;
     height: 20px;
