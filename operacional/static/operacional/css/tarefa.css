@@ -82,13 +82,42 @@
    PAINEL DE DADOS DA TAREFA
 ===================================== */
 
-.tarefa-panel {
-    width: 100%;
+.tarefa-panel summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 7px 13px;
+    background: #f3fdfb;
+    color: #008879;
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     border: 1px solid #159b8b;
-    border-radius: 9px;
-    overflow: hidden;
-    background: white;
-    margin-bottom: 35px;
+    border-radius: 10px 10px 0 0;
+}
+
+.tarefa-panel summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Seta (chevron) à direita, como no modelo */
+.tarefa-panel summary::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid #008879;
+    border-top: 2px solid #008879;
+    transform: rotate(-45deg);   /* aberto: aponta para cima */
+    transition: transform 0.2s;
+    margin-right: 6px;
+}
+
+.tarefa-panel:not([open]) summary::after {
+    transform: rotate(135deg);   /* fechado: aponta para baixo */
+}
+
+.tarefa-panel:not([open]) summary {
+    border-bottom: none;
 }
 
 .tarefa-panel p {
@@ -108,13 +137,6 @@
     display: none;
 }
 
-.tarefa-panel p::after {
-    content: "⌃";
-    font-size: 23px;
-    color: #008879;
-    transition: transform 0.2s;
-}
-
 .tarefa-panel:not([open]) p::after {
     transform: rotate(180deg);
 }
@@ -127,6 +149,7 @@
 
 .tarefa-dados-content {
     padding: 16px 16px 38px;
+    border: 1px solid #159b8b;
 }
 
 /* Informações superiores */
@@ -399,4 +422,42 @@
         max-width: 312px;
     }
 
+}
+
+.icone {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+.pessoa-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Painéis: só o ativo aparece */
+.tab-panel {
+    display: none;
+}
+
+.tab-panel.active {
+    display: block;
+}
+
+.tab-vazio {
+    color: #888;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Cor da aba ativa */
+.tab-btn.active {
+    background:    white;
+    border-color: #d5d5d5;
+    color: black;
+}
+
+.tab-btn.active:hover {
+    background: white;
 }

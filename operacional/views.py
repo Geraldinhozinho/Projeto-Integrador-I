@@ -16,3 +16,10 @@ class TemplateView(TemplateView):
 #REDDIRECIONAMENTO PARA LOGIN
 class Redirecionamento(RedirectView):
     url = reverse_lazy('users:login')
+
+
+class tarefas(TemplateView):
+    template_name = "operacional/tarefas.html"
+
+class projeto(TemplateView):
+    template_name = "operacional/projeto.html"

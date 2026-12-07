@@ -1,15 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -86,6 +74,7 @@ class Supervisor(models.Model):
         return not self.is_supervisor_geral_bolsa and not self.is_supervisor_geral_projeto and not self.setor
 
 class Bolsista(models.Model):
+    nome = models.CharField(max_length=100, default="Bolsista")
     """Bolsista que pode participar de bolsas e/ou projetos"""
     matricula = models.IntegerField()
     # Vínculo com setor (para bolsistas de bolsa)

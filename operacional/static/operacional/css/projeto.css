@@ -101,13 +101,6 @@
     display: none;
 }
 
-.projeto-panel p::after {
-    content: "⌃";
-    font-size: 23px;
-    color: #008879;
-    transition: transform 0.2s;
-}
-
 .projeto-panel:not([open]) p::after {
     transform: rotate(180deg);
 }
@@ -370,4 +363,10 @@
     .tarefas-table {
         min-width: 850px;
     }
+}
+
+.icone {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
 }
