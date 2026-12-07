@@ -12,7 +12,7 @@
 <div class="projeto-page">
 
     <div class="projeto-breadcrumb">
-        <p>AQUI > ALI > NOS</p>
+        Início > Minhas Tarefas > Projeto > Detalhar
     </div>
 
     <div class="projeto-header">
@@ -20,17 +20,19 @@
 
         <div class="projeto-actions">
             <button type="button" class="btn-agenda">
+                <img src="{% static 'operacional/img/calendario.png' %}" alt="Agenda" class="icone">
                 Ver Agenda
             </button>
 
             <button type="button" class="btn-adicionar">
+                <img src="{% static 'operacional/img/mais.png' %}" alt="Adicionar Tarefa" class="icone">
                 Adicionar Tarefa
             </button>
         </div>
     </div>
 
     <details class="projeto-panel dados-panel" open>
-        <p>Dados gerais</p>
+        <summary>Dados gerais</summary>
 
         <div class="dados-content">
 
@@ -64,7 +66,7 @@
     <div class="projeto-content">
 
         <details class="projeto-panel observacoes-panel" open>
-            <p>Observações gerais</p>
+            <summary>Observações gerais</summary>
 
             <div class="observacoes-content">
 
@@ -82,7 +84,7 @@
         </details>
 
         <details class="projeto-panel tarefas-panel" open>
-            <p>Tarefas do projeto</p>
+            <summary>Tarefas do projeto</summary>
 
             <div class="tarefas-content">
 
@@ -112,7 +114,7 @@
                                     <td>{{ tarefa.responsavel }}</td>
                                     <td>
                                         <button class="btn-visualizar" title="Visualizar">
-                                            Imagem
+                                            <img src="{% static 'operacional/img/olho.png' %}" alt="Visualizar" class="icone">
                                         </button>
                                     </td>
                                 </tr>
