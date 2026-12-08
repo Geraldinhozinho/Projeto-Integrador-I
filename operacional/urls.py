@@ -1,7 +1,37 @@
 from django.urls import path
-from .views import TemplateView
+from . import views
+
 app_name = "operacional"
 
 urlpatterns = [
-    path("", TemplateView.as_view(), name="index")
+    path("", views.IndexView.as_view(), name="index"),
+    
+    path("bolsistas/", views.BolsistasListView.as_view(), name="bolsistas"),
+    path("bolsas/", views.BolsasListView.as_view(), name="bolsas"),
+    
+    path("frequencia/", views.FrequenciaView.as_view(), name="frequencia"),
+    path("frequencia/<int:bolsista_id>/", views.FrequenciaBolsistaEspecificoView.as_view(), name="frequencia_bolsista"),
+    
+    path("registrar-entrada/", views.RegistrarEntradaView.as_view(), name="registrar_entrada"),
+    path("registrar-saida/", views.RegistrarSaidaView.as_view(), name="registrar_saida"),
+    
+    path("meus-bolsistas/", views.MeusBolsistasView.as_view(), name="meus_bolsistas"),
+    
+    path("justificativa/criar/", views.CriarJustificativaView.as_view(), name="criar_justificativa"),
+    path("justificativa/criar/<int:frequencia_pk>/", views.CriarJustificativaView.as_view(), name="criar_justificativa_frequencia"),
+    path("justificativa/ver/<int:frequencia_pk>/", views.VerJustificativaView.as_view(), name="ver_justificativa"),
+    path("justificativas/bolsista/<int:bolsista_id>/", views.ListaJustificativasBolsistaView.as_view(), name="lista_justificativas_bolsista"),
+    path("justificativas/supervisor/", views.ListaJustificativasSupervisorView.as_view(), name="lista_justificativas_supervisor"),
+    path("justificativa/aprovar/<int:justificativa_pk>/", views.AprovarRejeitarJustificativaView.as_view(), name="aprovar_rejeitar_justificativa"),
+
+    path("minhas-tarefas/", views.MinhasTarefasView.as_view(), name="minhas_tarefas"),
+    path("minha-agenda/", views.MinhaAgendaView.as_view(), name="minha_agenda"),
+    
+    path("monitor-qrcode/", views.MonitorQRCodeView.as_view(), name="monitor_qrcode"),
+    path("registrar-ponto-qr/", views.RegistrarPontoQRView.as_view(), name="registrar_ponto_qr"),
+    
+    path("comprovantes/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais"),
+    path("comprovantes/<int:bolsista_id>/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais_bolsista"),
+    path("relatorio/<int:bolsista_id>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia"),
+    path("relatorio/<int:bolsista_id>/<int:ano>/<int:mes>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia_periodo"),
 ]
