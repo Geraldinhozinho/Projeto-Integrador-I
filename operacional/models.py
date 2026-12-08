@@ -1,15 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -94,7 +82,7 @@ class Bolsista(models.Model):
     ativo = models.BooleanField(default=True)
 
     def __str__(self):
-        return self.nome
+        return f"{self.matricula} - {self.setor.nome if self.setor else 'Sem setor'}"
     
     def tem_bolsa_ativa(self):
         """Verifica se o bolsista tem vínculo ativo com alguma bolsa"""
@@ -237,8 +225,8 @@ class Frequencia(models.Model):
         unique_together = ['bolsista', 'data', 'bolsa', 'projeto'] 
 
     def __str__(self):
-        origem = self.bolsa.titulo if self.bolsa else self.projeto.nome
-        return f"{self.data} - {self.bolsista.nome} - {origem}"
+        origem = self.bolsa.titulo if self.bolsa else self.projeto
+        return f"{self.data} - {self.bolsista.matricula} - {origem}"
 
     def clean(self):
         super().clean()
@@ -572,3 +560,4 @@ class TarefaSupervisor(models.Model):
             return True, ''
         
         return False, 'Apenas supervisores gerais podem criar tarefas para outros supervisores.'
+

@@ -7,14 +7,12 @@
 
 {% block main %}
 
-<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-
 <div class="frequencia-page">
     <div class="breadcrumb">
-        {% if bolsista_selecionado %}
-        Início > Supervisor > Frequências > {{ bolsista_selecionado.matricula }}
+        {% if is_supervisor and bolsista_selecionado %}
+            Início > Supervisor > Frequências > {{ bolsista_selecionado.matricula }} - {{ bolsista_selecionado.nome }}
         {% else %}
-        Início > Bolsista > Minhas Frequências
+            Início > Bolsista > Minhas Frequências
         {% endif %}
     </div>
 
@@ -30,12 +28,12 @@
                 {% if ultima_frequencia %}
                     {% if not is_supervisor %}
                         {% if ultima_frequencia.status == 'FALTA' or ultima_frequencia.status == 'EM_ABERTO' %}
-                            <a href="{% url 'criar_justificativa' ultima_frequencia.id %}" class="btn btn-sm btn-warning">
+                            <a href="{% url 'operacional:criar_justificativa_frequencia' ultima_frequencia.id %}" class="btn btn-sm btn-warning">
                                 <i class="bi bi-plus-circle"></i> Adicionar Justificativa
                             </a>
                         {% endif %}
                     {% else %}
-                        <a href="{% url 'lista_justificativas_bolsista' bolsista_selecionado.id %}" class="btn btn-sm btn-info">
+                        <a href="{% url 'operacional:lista_justificativas_bolsista' bolsista_selecionado.id %}" class="btn btn-sm btn-info">
                             <i class="bi bi-list-ul"></i> Ver Todas as Justificativas
                         </a>
                     {% endif %}
@@ -48,70 +46,60 @@
             <p class="data-marcacao">{{ ultima_frequencia.data|date:"d \d\e b \d\e Y - l" }}</p>
             <div class="hora-grande">
                 {% if ultima_frequencia.hora_saida %}
-                {{ ultima_frequencia.hora_saida|time:"H:i:s" }}
+                    {{ ultima_frequencia.hora_saida|time:"H:i:s" }}
                 {% else %}
-                {{ ultima_frequencia.hora_entrada|time:"H:i:s" }}
+                    {{ ultima_frequencia.hora_entrada|time:"H:i:s" }}
                 {% endif %}
             </div>
 
             <div class="acoes-marcacao">
-                {% if bolsista_selecionado %}
-                <!-- AÇÃO DO SUPERVISOR -->
-                <a href="{% url 'registrar_ponto_manual' %}?bolsista_id={{ bolsista_selecionado.id }}"
-                    class="btn btn-registro">Registrar Frequência</a>
-                {% else %}
                 <!-- AÇÕES DO BOLSISTA -->
-                 <button type="button" onclick="abrirScanner()" class="btn btn-primary btn-escanear-qr"
-                    data-api-url="{% url 'registrar_ponto_qr' %}">
+                <button type="button" onclick="abrirScanner()" class="btn btn-primary btn-escanear-qr"
+                    data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
+                    data-matricula="{{ bolsista_matricula }}"> <!-- MATRÍCULA AUTOMÁTICA AQUI -->
                     Escanear QR Code (Ponto no Campus)
                 </button>
                 
                 {% if ultima_frequencia.status == 'EM_ABERTO' %}
-                <form method="post" action="{% url 'registrar_saida' %}" class="form-inline">
+                <form method="post" action="{% url 'operacional:registrar_saida' %}" class="form-inline">
                     {% csrf_token %}
-                    <input type="hidden" name="bolsista_id" value="{{ bolsista_selecionado.id|default:1 }}">
                     <button type="submit" class="btn btn-saida">Registrar Saída</button>
                 </form>
                 {% else %}
-                <form method="post" action="{% url 'registrar_entrada' %}" class="form-inline">
+                <form method="post" action="{% url 'operacional:registrar_entrada' %}" class="form-inline">
                     {% csrf_token %}
-                    <input type="hidden" name="bolsista_id" value="{{ bolsista_selecionado.id|default:1 }}">
                     <button type="submit" class="btn btn-entrada">Registrar Entrada</button>
                 </form>
                 {% endif %}
-                {% endif %}
             </div>
 
-            {% if ultima_frequencia.status == 'EM_ABERTO' and not bolsista_selecionado %}
+            {% if ultima_frequencia.status == 'EM_ABERTO' %}
             <div class="alert-warning">
                 <p>Há um registro sem saída. Avise seu supervisor se não conseguir registrar.</p>
             </div>
             {% endif %}
 
             {% else %}
+            <!-- QUANDO NÃO HÁ REGISTRO NO DIA -->
             <p class="sem-marcacao">Nenhuma marcação registrada hoje</p>
 
-            {% if bolsista_selecionado %}
-            <!-- AÇÃO DO SUPERVISOR QUANDO NÃO HÁ REGISTRO -->
-            <div class="acoes-marcacao" style="margin-top: 20px;">
-                <a href="{% url 'registrar_ponto_manual' %}?bolsista_id={{ bolsista_selecionado.id }}" class="btn btn-registro">Registrar Frequência</a>
-            </div>
-            {% else %}
             <!-- AÇÕES DO BOLSISTA QUANDO NÃO HÁ REGISTRO -->
             <div class="hora-grande" id="hora-atual-display">--:--:--</div>
             <div class="acoes-rapidas" style="margin-top: 20px;">
                 <button type="button" onclick="abrirScanner()" class="btn btn-primary btn-escanear-qr"
-                    data-api-url="{% url 'registrar_ponto_qr' %}">
+                    data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
+                    data-matricula="{{ bolsista_matricula }}"> <!-- MATRÍCULA AUTOMÁTICA AQUI -->
                     Escanear QR Code (Ponto no Campus)
                 </button>
 
                 <button type="button" id="btn-registrar-frequencia" onclick="abrirModalRegistro()"
-                    class="btn btn-success btn-registrar-frequencia" data-url-entrada="{% url 'registrar_entrada' %}"
-                    data-url-saida="{% url 'registrar_saida' %}" data-status-atual="CONCLUIDA">
+                    class="btn btn-success btn-registrar-frequencia" 
+                    data-url-entrada="{% url 'operacional:registrar_entrada' %}"
+                    data-url-saida="{% url 'operacional:registrar_saida' %}" 
+                    data-status-atual="CONCLUIDA">
                     Registrar Entrada
                 </button>
             </div>
-            {% endif %}
             {% endif %}
         </div>
 
@@ -134,148 +122,65 @@
         </div>
     </div>
 
-
-    <!-- TABELA DE FREQUÊNCIAS -->
+    <!-- TABELA DE FREQUÊNCIAS (Mantida igual) -->
     <div class="tabela-container">
         <table class="tabela-frequencia">
             <thead>
                 <tr>
-                    <th>Data</th>
-                    <th>Entrada</th>
-                    <th>Saída</th>
-                    <th>Assinatura</th>
-                    <th>Status</th>
-                    <th>Observação</th>
-                    <th>Documentos</th>
-                    <th>Ações</th>
+                    <th>Data</th><th>Entrada</th><th>Saída</th><th>Assinatura</th><th>Status</th><th>Observação</th><th>Documentos</th><th>Ações</th>
                 </tr>
             </thead>
-
             <tbody>
                 {% for freq in frequencias %}
                 <tr class="{% if freq.status == 'EM_ABERTO' %}linha-em-aberto{% endif %}">
                     <td>{{ freq.data|date:"d/m/Y" }}</td>
                     <td>{{ freq.hora_entrada|time:"H:i"|default:"--:--" }}</td>
                     <td>{{ freq.hora_saida|time:"H:i"|default:"--:--" }}</td>
-
                     <td class="assinatura">
-                        {% if freq.assinatura %}
-                        <span>{{ freq.bolsista.nome }} </span>
-                        {% else %}
-                        <span class="etiqueta-assinatura etiqueta-nao-assinado">Pendente</span>
-                        {% endif %}
+                        {% if freq.assinatura %}<span>{{ freq.bolsista.nome }}</span>
+                        {% else %}<span class="etiqueta-assinatura etiqueta-nao-assinado">Pendente</span>{% endif %}
                     </td>
-
+                    <td><span class="etiqueta-status etiqueta-{{ freq.status|lower }}">{{ freq.get_status_display }}</span></td>
                     <td>
-                        <span class="etiqueta-status etiqueta-{{ freq.status|lower }}">
-                            {{ freq.get_status_display }}
-                        </span>
+                        {% if freq.observacao %}<span class="etiqueta-observacao">{{ freq.observacao|truncatechars:30|default:"-" }}</span>
+                        {% else %}-{% endif %}
                     </td>
-
-                    <td>
-                        {% if freq.observacao %}
-                        <span class="etiqueta-observacao">
-                            {{ freq.observacao|truncatechars:30|default:"-" }}
-                        </span>
-                        {% else %}
-                        -
-                        {% endif %}
-                    </td>
-
                     <td class="documento">
-                        {% if freq.documentos %}
-                        <a href="{{ freq.documentos.url }}" target="_blank">Anexo</a>
-                        {% else %}
-                        -
-                        {% endif %}
+                        {% if freq.documentos %}<a href="{{ freq.documentos.url }}" target="_blank">Anexo</a>{% else %}-{% endif %}
                     </td>
-
                     <td class="opcoes">
-                        {% if freq.justificativa.exists %}
-                        <a href="{% url 'ver_justificativa' freq.pk %}" class="btn-link">Ver Justificativa</a>
-                        {% elif freq.status == 'FALTA' and not is_supervisor  %}
-                        <a href="{% url 'criar_justificativa' freq.pk %}" class="btn-link">Justificar</a>
+                        {% if freq.justificativas.exists %}
+                            <a href="{% url 'operacional:ver_justificativa' freq.pk %}" class="btn-link">Ver Justificativa</a>
+                        {% elif freq.status == 'FALTA' and not is_supervisor %}
+                            <a href="{% url 'operacional:criar_justificativa_frequencia' freq.pk %}" class="btn-link">Justificar</a>
                         {% endif %}
                     </td>
                 </tr>
                 {% empty %}
-                <tr>
-                    <!-- Colspan fixo em 8, que é o número de colunas da tabela do bolsista -->
-                    <td colspan="8" class="sem-registros">
-                        Nenhum registro encontrado neste mês.
-                    </td>
-                </tr>
+                <tr><td colspan="8" class="sem-registros">Nenhum registro encontrado neste mês.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-
-    {% if assinatura_disponivel %}
-    <section class="comprovante">
-        <div class="comprovante-cabecalho">Documento assinado eletronicamente por:</div>
-        <ul class="assinatura-eletronica">
-            <li>
-                <strong>{{ supervisor.nome }} - {{ supervisor.matricula }} - Docente</strong>,
-                em {{ data_assinatura|date:"d/m/Y H:i" }}
-            </li>
-        </ul>
-        <div class="comprovante-conteudo">
-            <div class="comprovante-texto">
-                <p>Este documento foi emitido pelo Módulo de Gestão de Bolsistas em {{ data_emissao|date:"d/m/Y" }}.</p>
-                <div class="codigos-autenticacao">
-                    <p><strong>Código Verificador:</strong> {{ codigo_verificador }}</p>
-                    <p><strong>Código de Autenticação:</strong> {{ codigo_autenticacao }}</p>
-                </div>
-            </div>
-            {% if qr_code_url %}
-            <img class="qr-code" src="{{ qr_code_url }}" alt="QR Code">
-            {% endif %}
-        </div>
-    </section>
-    {% endif %}
 </div>
 
-<!-- Modal de Confirmação -->
-<div id="modal-confirmacao" class="modal-overlay">
-    <div class="modal-content">
-        <h3 class="modal-titulo">Você está registrando seu ponto eletronicamente, deseja confirmar?</h3>
-        <div id="info-registro" class="modal-info">
-            <p><strong>Data:</strong> <span id="data-registro"></span></p>
-            <p><strong>Hora:</strong> <span id="hora-registro"></span></p>
-            <p><strong>Tipo:</strong> <span id="tipo-registro"></span></p>
-        </div>
-        <div class="modal-acoes">
-            <button onclick="confirmarRegistro()" class="btn btn-success">Confirmar</button>
-            <button onclick="fecharModalConfirmacao()" class="btn btn-danger">Cancelar</button>
-        </div>
-    </div>
-</div>
-
-<!-- Modal de Operação Concluída -->
-<div id="modal-concluido" class="modal-overlay modal-loading">
-    <div class="modal-content">
-        <h3 class="modal-titulo">Operação concluída</h3>
-        <p class="modal-texto">Aguarde, estamos recarregando a página...</p>
-        <div class="spinner"></div>
-    </div>
-</div>
-
-<!-- Modal do Scanner -->
+<!-- Modal do Scanner (Input de matrícula REMOVIDO) -->
 <div id="scanner-modal" class="modal-overlay modal-scanner">
     <div class="modal-content">
         <h3 class="modal-titulo">Escanear QR Code</h3>
         <p class="modal-subtitulo">Aponte a câmera para o monitor da COADE</p>
-        <input type="text" id="matricula-input" placeholder="Digite sua matrícula" class="input-matricula">
         <div id="reader" class="scanner-reader"></div>
         <div id="scanner-feedback" class="scanner-feedback"></div>
         <button type="button" onclick="fecharScanner()" class="btn btn-danger">Fechar Câmera</button>
     </div>
 </div>
 
+<!-- Scripts -->
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script src="{% static 'operacional/js/frequencia.js' %}"></script>
 
 <script>
+    // 1. RELÓGIO ATUALIZANDO (Corrigido e robusto)
     document.addEventListener('DOMContentLoaded', function () {
         const horaDisplay = document.getElementById('hora-atual-display');
 
@@ -288,11 +193,82 @@
                     second: '2-digit'
                 });
             }
-
-            atualizarRelogio();
-            setInterval(atualizarRelogio, 1000);
+            atualizarRelogio(); // Executa imediatamente
+            setInterval(atualizarRelogio, 1000); // Atualiza a cada 1 segundo
         }
     });
+
+    // 2. FUNÇÃO PARA ABRIR O SCANNER COM MATRÍCULA AUTOMÁTICA
+    function abrirScanner() {
+        // Pega a matrícula diretamente do botão que foi clicado
+        const botaoClicado = event.target.closest('.btn-escanear-qr');
+        const matriculaAutomatica = botaoClicado.getAttribute('data-matricula');
+        const apiUrl = botaoClicado.getAttribute('data-api-url');
+
+        // Exibe o modal
+        document.getElementById('scanner-modal').style.display = 'flex';
+
+        // Inicia o scanner (ajuste conforme seu frequencia.js, mas passando a matrícula)
+        if (typeof Html5Qrcode !== 'undefined') {
+            const html5QrCode = new Html5Qrcode("reader");
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (decodedText, decodedResult) => {
+                    // SUCESSO NA LEITURA DO QR CODE
+                    html5QrCode.stop().then(() => {
+                        document.getElementById('scanner-modal').style.display = 'none';
+                        enviarPontoQR(apiUrl, decodedText, matriculaAutomatica);
+                    });
+                },
+                (errorMessage) => {
+                    // Erro de leitura (pode ignorar, é normal enquanto escaneia)
+                }
+            ).catch(err => {
+                console.error("Erro ao iniciar câmera:", err);
+                alert("Não foi possível acessar a câmera. Verifique as permissões.");
+                fecharScanner();
+            });
+        }
+    }
+
+    function fecharScanner() {
+        document.getElementById('scanner-modal').style.display = 'none';
+        if (typeof html5QrCode !== 'undefined' && html5QrCode.isScanning) {
+            html5QrCode.stop();
+        }
+    }
+
+    // 3. FUNÇÃO QUE ENVIA OS DADOS PARA O BACKEND
+    function enviarPontoQR(apiUrl, token, matricula) {
+        const feedback = document.getElementById('scanner-feedback');
+        feedback.textContent = "Processando...";
+
+        fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({
+                token: token,
+                matricula: matricula // Envia a matrícula automática, sem precisar digitar
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.sucesso) {
+                alert(data.mensagem);
+                window.location.reload(); // Recarrega a página para atualizar a tabela
+            } else {
+                alert("Erro: " + data.mensagem);
+            }
+        })
+        .catch(error => {
+            console.error('Erro:', error);
+            alert("Ocorreu um erro ao processar o ponto.");
+        });
+    }
 </script>
 
 {% endblock %}
