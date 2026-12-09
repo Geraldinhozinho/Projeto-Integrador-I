@@ -1,0 +1,167 @@
+
+{% extends 'base.html' %}
+{% load static %}
+{% block main %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tarefa</title>
+    <link rel="stylesheet" href="{% static 'operacional/css/tarefa.css' %}">
+</head>
+<div class="tarefa-page">
+
+    <div class="tarefa-breadcrumb">
+        Início > Minhas Tarefas > Tarefa > Detalhar
+    </div>
+
+    <div class="tarefa-header">
+
+        <h1>{{ tarefa.titulo }}</h1>
+
+        <div class="tarefa-header-actions">
+
+            <button type="button" class="btn-editar">
+                <img src="{% static 'operacional/img/lapis.png' %}" alt="Tarefa" class="icone">
+                Editar Tarefa
+            </button>
+
+            <button type="button" class="btn-reatribuir">
+                <img src="{% static 'operacional/img/usuario-mais.png' %}" alt="Reatribuir" class="icone">
+                Reatribuir
+            </button>
+
+        </div>
+
+    </div>
+
+    <details class="tarefa-panel" open>
+
+        <summary>Dados da tarefa</summary>
+
+        <div class="tarefa-dados-content">
+
+            <div class="tarefa-informacoes">
+
+                <div class="tarefa-info-item">
+                    <label>Status:</label>
+                    <span>{{ tarefa.status }}</span>
+                </div>
+
+                <div class="tarefa-info-item">
+                    <label>Criada em:</label>
+                    <span>{{ tarefa.criada_em }}</span>
+                </div>
+
+                <div class="tarefa-info-item">
+                    <label>Prazo:</label>
+                    <span>{{ tarefa.prazo }}</span>
+                </div>
+
+                <div class="tarefa-info-item">
+                    <label>Categoria:</label>
+                    <span>{{ tarefa.categoria }}</span>
+                </div>
+
+            </div>
+
+            <div class="tarefa-detalhes">
+
+                <div class="tarefa-descricao">
+                    <label>Descrição da tarefa:</label>
+
+                    <p>
+                        {{ tarefa.descricao }}
+                    </p>
+                </div>
+
+                <div class="tarefa-anexos">
+                    <label>Anexos:</label>
+
+                    <div class="anexos-lista">
+                        <a href="{{ tarefa.anexo }}" target="_blank">
+                            {{tarefa.anexo}}
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </details>
+
+    <div class="tarefa-tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="responsaveis" role="tab">
+        Responsáveis
+    </button>
+    <button type="button" class="tab-btn" data-tab="participantes" role="tab">
+        Participantes
+    </button>
+</div>
+
+<div class="tarefa-tabs-content">
+
+    <div class="tab-panel active" id="tab-responsaveis" role="tabpanel">
+        <div class="pessoas-grid">
+            {% for responsavel in tarefa.responsaveis.all %}
+                <div class="pessoa-card">
+                    <div class="pessoa-avatar">
+                        {% if responsavel.imagem %}
+                            <img src="{{ responsavel.imagem.url }}" alt="{{ responsavel.nome }}">
+                        {% endif %}
+                    </div>
+                    <div class="pessoa-informacoes">
+                        <h3>{{ responsavel.nome }}</h3>
+                        <span>Matrícula:</span>
+                        <strong class="pessoa-matricula">{{ responsavel.matricula }}</strong>
+                        <strong class="pessoa-email">{{ responsavel.email }}</strong>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="tab-vazio">Nenhum responsável cadastrado.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="tab-panel" id="tab-participantes" role="tabpanel">
+        <div class="pessoas-grid">
+            {% for participante in tarefa.participantes.all %}
+                <div class="pessoa-card">
+                    <div class="pessoa-avatar">
+                        {% if participante.imagem %}
+                            <img src="{{ participante.imagem.url }}" alt="{{ participante.nome }}">
+                        {% endif %}
+                    </div>
+                    <div class="pessoa-informacoes">
+                        <h3>{{ participante.nome }}</h3>
+                        <span>Matrícula:</span>
+                        <strong class="pessoa-matricula">{{ participante.matricula }}</strong>
+                        <strong class="pessoa-email">{{ participante.email }}</strong>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="tab-vazio">Nenhum participante cadastrado.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+</div>
+
+<script>
+    const botoes = document.querySelectorAll('.tab-btn');
+    const paineis = document.querySelectorAll('.tab-panel');
+
+    botoes.forEach(botao => {
+        botao.addEventListener('click', () => {
+            botoes.forEach(b => b.classList.remove('active'));
+            paineis.forEach(p => p.classList.remove('active'));
+
+            botao.classList.add('active');
+            document.getElementById('tab-' + botao.dataset.tab).classList.add('active');
+        });
+    });
+</script>
+
+{% endblock %}

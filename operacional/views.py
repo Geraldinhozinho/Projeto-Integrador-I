@@ -524,7 +524,7 @@ class RelatorioFrequenciaView(LoginNecessarioMixin, View):
 
 class MinhasTarefasView(LoginNecessarioMixin, ListView):
     model = TarefaBolsista
-    template_name = 'operacional/minhas_tarefas.html'
+    template_name = 'operacional/tarefa.html'
     context_object_name = 'tarefas'
     
     def get_queryset(self):
@@ -544,3 +544,6 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
         if usuario_id:
             return AgendaBolsista.objects.filter(bolsista_id=usuario_id).order_by('data')
         return AgendaBolsista.objects.none()
+
+class projeto(TemplateView):
+    template_name = "operacional/projeto.html"

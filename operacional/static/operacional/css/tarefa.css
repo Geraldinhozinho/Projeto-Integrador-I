@@ -1,0 +1,463 @@
+
+/* =====================================
+   PÁGINA DE DETALHAMENTO DA TAREFA
+===================================== */
+
+.tarefa-page {
+    width: 100%;
+    padding: 10px 15px 25px;
+    box-sizing: border-box;
+    color: #252525;
+}
+
+/* Breadcrumb */
+
+.tarefa-breadcrumb {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 20px;
+}
+
+/* Cabeçalho */
+
+.tarefa-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.tarefa-header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #171923;
+    margin: 0;
+}
+
+.tarefa-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.tarefa-header-actions button {
+    border: none;
+    border-radius: 30px;
+    padding: 9px 22px;
+    min-width: 130px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: 0.2s;
+}
+
+.tarefa-header-actions .icone {
+    font-size: 21px;
+    line-height: 1;
+}
+
+.btn-editar {
+    background: #dedede;
+    color: #222;
+}
+
+.btn-editar:hover {
+    background: #cecece;
+}
+
+.btn-reatribuir {
+    background: #18b438;
+    color: white;
+}
+
+.btn-reatribuir:hover {
+    background: #12972e;
+}
+
+/* =====================================
+   PAINEL DE DADOS DA TAREFA
+===================================== */
+
+.tarefa-panel summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 7px 13px;
+    background: #f3fdfb;
+    color: #008879;
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid #159b8b;
+    border-radius: 10px 10px 0 0;
+}
+
+.tarefa-panel summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Seta (chevron) à direita, como no modelo */
+.tarefa-panel summary::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid #008879;
+    border-top: 2px solid #008879;
+    transform: rotate(-45deg);   /* aberto: aponta para cima */
+    transition: transform 0.2s;
+    margin-right: 6px;
+}
+
+.tarefa-panel:not([open]) summary::after {
+    transform: rotate(135deg);   /* fechado: aponta para baixo */
+}
+
+.tarefa-panel:not([open]) summary {
+    border-bottom: none;
+}
+
+.tarefa-panel p {
+    list-style: none;
+    cursor: pointer;
+    padding: 7px 13px;
+    background: #f3fdfb;
+    border-bottom: 1px solid #159b8b;
+    color: #008879;
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tarefa-panel p::-webkit-details-marker {
+    display: none;
+}
+
+.tarefa-panel:not([open]) p::after {
+    transform: rotate(180deg);
+}
+
+.tarefa-panel:not([open]) p {
+    border-bottom: none;
+}
+
+/* Conteúdo do painel */
+
+.tarefa-dados-content {
+    padding: 16px 16px 38px;
+    border: 1px solid #159b8b;
+}
+
+/* Informações superiores */
+
+.tarefa-informacoes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(120px, 148px));
+    column-gap: 6.5%;
+    margin-bottom: 42px;
+}
+
+.tarefa-info-item {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid #999;
+    padding-bottom: 3px;
+    gap: 3px;
+}
+
+.tarefa-info-item label {
+    font-size: 13px;
+    color: #888;
+}
+
+.tarefa-info-item span {
+    font-size: 12px;
+    color: #222;
+}
+
+/* Descrição e anexos */
+
+.tarefa-detalhes {
+    display: grid;
+    grid-template-columns: 315px 315px;
+    gap: 95px;
+}
+
+.tarefa-descricao,
+.tarefa-anexos {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid #999;
+    padding-bottom: 12px;
+}
+
+.tarefa-descricao label,
+.tarefa-anexos label {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 10px;
+}
+
+.tarefa-descricao p {
+    font-size: 13px;
+    line-height: 1.2;
+    margin: 0;
+    color: #222;
+}
+
+.anexos-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.anexos-lista a {
+    color: #269b84;
+    font-size: 13px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.anexos-lista a:hover {
+    text-decoration: underline;
+}
+
+/* =====================================
+   ABAS
+===================================== */
+
+.tarefa-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+    border-bottom: 1px solid #d5d5d5;
+}
+
+.tab-btn {
+    background: #f1f1f1;
+    border: 1px solid #d5d5d5;
+    border-bottom: none;
+    border-radius: 7px 7px 0 0;
+    padding: 7px 9px;
+    font-size: 11px;
+    color: #333;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.tab-btn:hover {
+    background: #e5e5e5;
+}
+
+.tab-btn.active {
+    background: white;
+    position: relative;
+    margin-bottom: -1px;
+    padding-bottom: 8px;
+}
+
+/* =====================================
+   CONTEÚDO DAS ABAS
+===================================== */
+
+.tarefa-tabs-content {
+    border: 1px solid #d5d5d5;
+    border-top: none;
+    min-height: 272px;
+    padding: 16px 15px;
+    box-sizing: border-box;
+}
+
+.pessoas-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+/* Card de pessoa */
+
+.pessoa-card {
+    width: 312px;
+    min-height: 172px;
+    border: 1px solid #d0d0d0;
+    border-radius: 18px 9px 9px 9px;
+    background: #fdfdfd;
+    display: flex;
+    align-items: flex-start;
+    padding: 14px 15px;
+    gap: 12px;
+    box-sizing: border-box;
+}
+
+.pessoa-avatar {
+    width: 85px;
+    height: 85px;
+    min-width: 85px;
+    border-radius: 50%;
+    background: white;
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.pessoa-avatar svg {
+    width: 78px;
+    height: 78px;
+}
+
+.pessoa-informacoes {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.pessoa-informacoes h3 {
+    font-size: 17px;
+    font-weight: 400;
+    color: #555;
+    margin: 0 0 5px;
+    white-space: nowrap;
+}
+
+.pessoa-informacoes span {
+    font-size: 14px;
+    color: #555;
+}
+
+.pessoa-matricula {
+    font-size: 14px;
+    color: #008879;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pessoa-email {
+    font-size: 14px;
+    color: #444;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* =====================================
+   RESPONSIVIDADE
+===================================== */
+
+@media (max-width: 1000px) {
+
+    .tarefa-informacoes {
+        grid-template-columns: repeat(2, minmax(120px, 180px));
+        gap: 20px 35px;
+    }
+
+    .tarefa-detalhes {
+        grid-template-columns: minmax(0, 315px) minmax(0, 315px);
+        gap: 35px;
+    }
+}
+
+@media (max-width: 650px) {
+
+    .tarefa-page {
+        padding: 10px 8px;
+    }
+
+    .tarefa-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .tarefa-header h1 {
+        font-size: 19px;
+    }
+
+    .tarefa-header-actions {
+        width: 100%;
+        gap: 10px;
+    }
+
+    .tarefa-header-actions button {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 8px;
+    }
+
+    .tarefa-panel p {
+        font-size: 17px;
+    }
+
+    .tarefa-dados-content {
+        padding: 18px 14px 25px;
+    }
+
+    .tarefa-informacoes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .tarefa-detalhes {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+
+    .tarefa-tabs-content {
+        padding: 12px;
+    }
+
+    .pessoas-grid {
+        justify-content: center;
+    }
+
+    .pessoa-card {
+        width: 100%;
+        max-width: 312px;
+    }
+
+}
+
+.icone {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+.pessoa-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Painéis: só o ativo aparece */
+.tab-panel {
+    display: none;
+}
+
+.tab-panel.active {
+    display: block;
+}
+
+.tab-vazio {
+    color: #888;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Cor da aba ativa */
+.tab-btn.active {
+    background:    white;
+    border-color: #d5d5d5;
+    color: black;
+}
+
+.tab-btn.active:hover {
+    background: white;
+}
