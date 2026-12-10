@@ -77,24 +77,26 @@
                     </td>
 
                     <td class="documento">
-                        {% if registro.documento %}
-                            <a href="{{ registro.documento.url }}"
+                        {% if registro.documentos %}
+                            <a href="{{ registro.documentos.url }}"
                                target="_blank"
                                rel="noopener noreferrer">
-                                {{ registro.documento.name|cut:"requisicoes_docs/" }}
+                                {{ registro.documentos.name|cut:"requisicoes_docs/" }}
                             </a>
                         {% endif %}
                     </td>
 
                     <td class="opcoes">
-                        {% if registro.justificativa.first %}
-                            <a href="{% url 'ver_justificativa' registro.pk %}" 
+                        {% if registro.justificativas.exists %}
+                            <!-- CORREÇÃO: Adicionado namespace 'operacional:' -->
+                            <a href="{% url 'operacional:ver_justificativa' registro.pk %}" 
                                class="btn-link" 
                                title="Visualizar justificativa enviada">
                                 Ver Justificativa
                             </a>
                         {% elif registro.status == 'FALTA' %}
-                            <a href="{% url 'criar_justificativa' registro.pk %}" 
+                            <!-- CORREÇÃO: Adicionado namespace 'operacional:' e usado o nome específico da URL com PK -->
+                            <a href="{% url 'operacional:criar_justificativa_frequencia' registro.pk %}" 
                                class="btn-link" 
                                title="Enviar justificativa para esta falta">
                                 Justificar
@@ -134,7 +136,7 @@
         <div class="comprovante-conteudo">
             <div class="comprovante-texto">
                 <p>
-                    Este documento foi emitido pelo Ponto de frequencia em
+                    Este documento foi emitido pelo Ponto de frequência em
                     {{ data_emissao|date:"d/m/Y"|default:"00/00/0000" }},
                     para comprovar sua autenticidade faça a leitura do
                     QRCode ao lado ou acesse

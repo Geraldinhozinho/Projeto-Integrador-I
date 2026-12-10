@@ -89,10 +89,10 @@
                                     <p>Bolsista</p>
                                 </button>
                                 <div id="opcoes1">
-                                    <a href="#">Minhas Frequências</a>
-                                    <a href="#">Meus comprovantes mensais</a>
-                                    <a href="#">Minhas Tarefas</a>
-                                    <a href="#">Minha Agenda</a>
+                                    <a href="{% url 'operacional:frequencia' %}">Minhas Frequências</a>
+                                    <a href="{% url 'operacional:comprovantes_mensais' %}">Meus comprovantes mensais</a>
+                                    <a href="{% url 'operacional:minhas_tarefas' %}">Minhas Tarefas</a>
+                                    <a href="{% url 'operacional:minha_agenda' %}">Minha Agenda</a>
                                 </div>
                             </div>
                         </li>

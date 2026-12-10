@@ -6,7 +6,6 @@
 {% endblock %}
 
 {% block main %}
-
 <div class="justificativa-page">
     <div class="breadcrumb">
         Início > Bolsista > Minhas Frequências > Ver Justificativa
@@ -19,27 +18,23 @@
     </div>
 
     <div class="form-justificativa">
-        <div class="status-header">
-            <h3>Status Atual</h3>
-            <span class="etiqueta-status etiqueta-{{ justificativa.status|lower }}">
+        <!-- Status -->
+        <div class="status-header" style="text-align: center; margin-bottom: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+            <h3 style="margin: 0 0 10px 0; color: #2c3e50;">Status Atual</h3>
+            <span class="etiqueta-status etiqueta-{{ justificativa.status|lower }}" style="font-size: 1.2em; padding: 8px 20px;">
                 {{ justificativa.get_status_display }}
             </span>
             
             {% if justificativa.status == 'PENDENTE' %}
-                <p>
-                    Justificativa está em análise pelo supervisor.
-                </p>
+                <p style="margin-top: 10px; color: #856404; font-size: 0.9em;">Justificativa está em análise pelo supervisor.</p>
             {% elif justificativa.status == 'APROVADA' %}
-                <p>
-                    Justificativa aceita. Frequência regularizada.
-                </p>
+                <p style="margin-top: 10px; color: #155724; font-size: 0.9em;">Justificativa aceita. Frequência regularizada.</p>
             {% elif justificativa.status == 'REJEITADA' %}
-                <p></p>
-                    Justificativa não aceita. Entre em contato com o setor responsável.
-                </p>
+                <p style="margin-top: 10px; color: #721c24; font-size: 0.9em;">Justificativa não aceita. Entre em contato com o setor responsável.</p>
             {% endif %}
         </div>
 
+        <!-- Dados Gerais -->
         <fieldset class="form-section">
             <legend>Dados Gerais</legend>
             <div class="form-row">
@@ -54,6 +49,7 @@
             </div>
         </fieldset>
 
+        <!-- Detalhamento -->
         <fieldset class="form-section">
             <legend>Detalhamento</legend>
             <div class="form-group">
@@ -66,6 +62,7 @@
             </div>
         </fieldset>
 
+        <!-- Anexos -->
         <fieldset class="form-section">
             <legend>Anexos</legend>
             <div class="form-group">
@@ -80,78 +77,53 @@
             </div>
         </fieldset>
 
-        <div class="form-actions">
-    <!-- Botão Voltar (para todos) -->
-    <a href="{% url 'frequencia' %}" class="btn btn-secondary">
-        Voltar para Frequências
-    </a>
-    
-    <!-- Botões de Ação (só para supervisor) -->
-    {% if is_supervisor %}
-        <div style="display: flex; gap: 10px;">
-            <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}" class="d-inline">
-                {% csrf_token %}
-                <input type="hidden" name="acao" value="aprovar">
-                <button type="submit" class="btn btn-success">
-                    Deferir 
-                </button>
-            </form>
+        <!-- Ações -->
+        <div class="form-actions" style="display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 30px;">
+            <!-- Botão Voltar (para todos) -->
+            <a href="{% url 'frequencia' %}" class="btn btn-secondary">
+                Voltar para Frequências
+            </a>
             
-            <button type="button" class="btn btn-danger" id="btnIndeferir">
-                Indeferir 
-            </button>
+            <!-- Botões de Ação (só para supervisor) -->
+            {% if is_supervisor %}
+                <div style="display: flex; gap: 10px;">
+                    <!-- Aprovar -->
+                    <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="acao" value="aprovar">
+                        <button type="submit" class="btn btn-success">Aprovar</button>
+                    </form>
+                    
+                    <!-- Botão que abre o modal -->
+                    <button type="button" class="btn btn-danger" id="btnIndeferir">Indeferir</button>
+                </div>
+
+                <!-- Modal de Indeferimento -->
+                <div id="modalIndeferir" class="modal-overlay" style="display: none;">
+                    <div class="modal-box">
+                        <h3 style="margin-top: 0; color: #721c24;">Indeferir Justificativa</h3>
+                        <p>Informe o motivo do indeferimento (opcional):</p>
+
+                        <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="acao" value="rejeitar">
+
+                            <!-- Renderizando o campo do forms.py com a classe form-control já aplicada -->
+                            {{ acao_form.motivo_rejeicao }}
+
+                            <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: flex-end;">
+                                <button type="button" class="btn btn-secondary" id="btnCancelar">Cancelar</button>
+                                <button type="submit" class="btn btn-danger">Confirmar Indeferimento</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
         </div>
-
-        <div id="modalIndeferir" class="modal-overlay" style="display: none;">
-            <div class="modal-box">
-                <h3>Indeferir Justificativa</h3>
-                <p>Informe o motivo do indeferimento (opcional):</p>
-                
-
-                <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="acao" value="rejeitar">
-
-                    <textarea 
-                        name="motivo_rejeicao" 
-                        id="motivoRejeicao"
-                        rows="4" 
-                        placeholder="Ex.: Documento ilegível, prazo fora do permitido..."
-                    ></textarea>
-
-                    <button type="button" class="btn btn-secondary" id="btnCancelar">
-                        Cancelar
-                    </button>
-                    <button type="submit" class="btn btn-danger" >
-                        Confirmar Indeferimento
-                    </button>
-                </form>
-            </div>
-        </div>
-    {% endif %}
+    </div>
 </div>
+{% endblock %}
 
 {% block js_personalizado %}
-    <script src= "{% static 'operacional/js/ver_justificativa.js' %}"></script>
+    <script src="{% static 'operacional/js/ver_justificativa.js' %}"></script>
 {% endblock %}
-
-{% endblock %}
-
-{% if is_supervisor %}
-        <div></div>
-            <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}" class="d-inline">
-                {% csrf_token %}
-                <input type="hidden" name="acao" value="aprovar">
-                <button type="submit" class="btn btn-success">
-                    Deferir 
-                </button>
-            </form>
-            <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}" class="d-inline">
-                {% csrf_token %}
-                <input type="hidden" name="acao" value="rejeitar">
-                <button type="submit" class="btn btn-danger" onclick="return confirm('Tem certeza que deseja indeferir esta justificativa?')">
-                    Indeferir 
-                </button>
-            </form>
-        </div>
-    {% endif %}

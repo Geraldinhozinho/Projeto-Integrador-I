@@ -16,7 +16,7 @@
     </h1>
 
     <h2 class="comprovantes-subtitulo">
-        Comprovantes Mensais
+        Histórico de Frequência e Pagamentos
     </h2>
 
     <div class="comprovantes-tabela-container">
@@ -78,6 +78,8 @@
 
                             Baixar Arquivo
                         </a>
+                        {% else %}
+                        <span class="text-muted">-</span>
                         {% endif %}
 
                     </td>
@@ -87,11 +89,10 @@
                     </td>
 
                     <td class="col-opcoes">
-
-                        <a class="botao-detalhar" href="{% url 'relatorio_frequencia' bolsista.id comprovante.ano comprovante.numero_mes %}">
+                        <!-- CORREÇÃO: Adicionado namespace 'operacional:' e usado o nome 'relatorio_frequencia_periodo' -->
+                        <a class="botao-detalhar" href="{% url 'operacional:relatorio_frequencia_periodo' bolsista.id comprovante.ano comprovante.numero_mes %}">
                             Detalhar
                         </a>
-
                     </td>
 
                 </tr>

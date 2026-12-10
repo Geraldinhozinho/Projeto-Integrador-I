@@ -38,14 +38,12 @@ class LoginView(FormView):
                 return self.form_invalid(form)
 
             if bolsista:
-                bolsista.nome = perfil.nome
                 bolsista.email = perfil.email or ""
                 self.request.session["foto_usuario"] = perfil.foto
                 bolsista.save()
                 usuario_id = bolsista.id
                 tipo_usuario = "bolsista"
             else:
-                supervisor.nome = perfil.nome
                 supervisor.email = perfil.email or ""
                 self.request.session["foto_usuario"] = perfil.foto
                 supervisor.save()

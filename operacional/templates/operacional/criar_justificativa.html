@@ -5,7 +5,6 @@
 <link rel="stylesheet" href="{% static 'operacional/css/ver_justificativa.css' %}">
 
 <div class="justificativa-page">
-
     <h1 class="page-title">Cadastrar Justificativa de Falta</h1>
 
     <form method="post" enctype="multipart/form-data" class="form-justificativa">
@@ -16,38 +15,30 @@
             
             <div class="form-row">
                 <div class="form-group">
-                    <label for="data_inicio">
-                        <span class="required">*</span> Data de Início
+                    <label for="{{ form.data_inicio.id_for_label }}">
+                        <span class="required">*</span> {{ form.data_inicio.label }}
                     </label>
-                    <input type="date" 
-                           id="data_inicio" 
-                           name="data_inicio" 
-                           required
-                           {% if form.data_inicio.value %}value="{{ form.data_inicio.value }}"{% endif %}>
+                    {{ form.data_inicio }}
+                    {% if form.data_inicio.errors %}
+                        <div class="error-message">{{ form.data_inicio.errors }}</div>
+                    {% endif %}
                 </div>
 
                 <div class="form-group">
-                    <label for="data_final">
-                        <span class="required">*</span> Data Final
+                    <label for="{{ form.data_final.id_for_label }}">
+                        <span class="required">*</span> {{ form.data_final.label }}
                     </label>
-                    <input type="date" 
-                           id="data_final" 
-                           name="data_final" 
-                           required
-                           {% if form.data_final.value %}value="{{ form.data_final.value }}"{% endif %}>
+                    {{ form.data_final }}
+                    {% if form.data_final.errors %}
+                        <div class="error-message">{{ form.data_final.errors }}</div>
+                    {% endif %}
                 </div>
             </div>
 
+            <!-- Campo apenas visual, calculado pelo JS -->
             <div class="form-group">
-                <label for="quantidade_dias">
-                    <span class="required">*</span> Quantidade de Dias
-                </label>
-                <input type="number" 
-                       id="quantidade_dias" 
-                       name="quantidade_dias" 
-                       min="1" 
-                       readonly
-                       class="input-readonly">
+                <label>Quantidade de Dias</label>
+                <input type="number" id="quantidade_dias" name="quantidade_dias" min="1" readonly class="input-readonly">
             </div>
 
             <div class="alert-warning" id="alert-15-dias" style="display: none;">
@@ -59,25 +50,23 @@
             <legend>Detalhamento</legend>
             
             <div class="form-group">
-                <label for="motivo">
-                    <span class="required">*</span> Motivo
+                <label for="{{ form.motivo.id_for_label }}">
+                    <span class="required">*</span> {{ form.motivo.label }}
                 </label>
-                <select id="motivo" name="motivo" required>
-                    <option value="">Selecione...</option>
-                    <option value="MEDICO" {% if form.motivo.value == 'MEDICO' %}selected{% endif %}>Atestado Médico</option>
-                    <option value="PESSOAL" {% if form.motivo.value == 'PESSOAL' %}selected{% endif %}>Motivo Pessoal</option>
-                    <option value="ACADEMICO" {% if form.motivo.value == 'ACADEMICO' %}selected{% endif %}>Compromisso Acadêmico</option>
-                    <option value="FAMILIA" {% if form.motivo.value == 'FAMILIA' %}selected{% endif %}>Problema Familiar</option>
-                    <option value="OUTRO" {% if form.motivo.value == 'OUTRO' %}selected{% endif %}>Outro</option>
-                </select>
+                {{ form.motivo }}
+                {% if form.motivo.errors %}
+                    <div class="error-message">{{ form.motivo.errors }}</div>
+                {% endif %}
             </div>
 
             <div class="form-group">
-                <label for="informacao_complementar">Informação Complementar</label>
-                <textarea id="informacao_complementar" 
-                          name="informacao_complementar" 
-                          rows="6"
-                          placeholder="Descreva detalhes adicionais sobre a justificativa...">{% if form.informacao_complementar.value %}{{ form.informacao_complementar.value }}{% endif %}</textarea>
+                <label for="{{ form.informacao_complementar.id_for_label }}">
+                    {{ form.informacao_complementar.label }}
+                </label>
+                {{ form.informacao_complementar }}
+                {% if form.informacao_complementar.errors %}
+                    <div class="error-message">{{ form.informacao_complementar.errors }}</div>
+                {% endif %}
             </div>
         </fieldset>
 
@@ -85,14 +74,10 @@
             <legend>Anexos</legend>
             
             <div class="form-group">
-                <label for="anexo">
-                    <span class="required">*</span> Anexo
+                <label for="{{ form.anexo.id_for_label }}">
+                    <span class="required">*</span> {{ form.anexo.label }}
                 </label>
-                <input type="file" 
-                       id="anexo" 
-                       name="anexo" 
-                       accept=".pdf,.jpg,.jpeg,.png"
-                       required>
+                {{ form.anexo }}
                 <small class="form-help">
                     Tamanho máximo permitido: 10MB. Tipos de arquivo: PDF, JPG, PNG
                 </small>
@@ -104,15 +89,16 @@
 
         <div class="form-actions">
             <button type="submit" class="btn btn-success">Salvar</button>
-            <a href="{% url 'frequencia' %}" class="btn btn-secondary">Cancelar</a>
+            <!-- CORREÇÃO: Adicionado o namespace 'operacional:' -->
+            <a href="{% url 'operacional:frequencia' %}" class="btn btn-secondary">Cancelar</a>
         </div>
     </form>
 </div>
 
 <script>
-    // Calcula quantidade de dias automaticamente
-    const dataInicio = document.getElementById('data_inicio');
-    const dataFinal = document.getElementById('data_final');
+    // Seu script original de calcular dias continua funcionando perfeitamente
+    const dataInicio = document.getElementById('{{ form.data_inicio.id_for_label }}');
+    const dataFinal = document.getElementById('{{ form.data_final.id_for_label }}');
     const quantidadeDias = document.getElementById('quantidade_dias');
     const alert15Dias = document.getElementById('alert-15-dias');
 

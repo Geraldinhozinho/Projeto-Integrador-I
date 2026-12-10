@@ -1,7 +1,7 @@
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-
+from django.contrib.auth import get_user_model
 class Setor(models.Model):
     """Setor da organização onde bolsistas e supervisores atuam"""
     nome = models.CharField(max_length=100)
@@ -82,8 +82,18 @@ class Bolsista(models.Model):
     cadastrado_por = models.ForeignKey(Supervisor, on_delete=models.SET_NULL, related_name="bolsistas_cadastrados", null=True, blank=True)
     ativo = models.BooleanField(default=True)
 
+    @property
+    def nome(self):
+        """Busca o nome do bolsista no usuário do Django vinculado à matrícula"""
+        User = get_user_model()  
+        try:
+            user = User.objects.get(username=str(self.matricula))
+            return user.first_name or f"Bolsista {self.matricula}"
+        except User.DoesNotExist:
+            return f"Bolsista {self.matricula}"
+        
     def __str__(self):
-        return self.nome
+        return f"{self.matricula} - {self.setor.nome if self.setor else 'Sem setor'}"
     
     def tem_bolsa_ativa(self):
         """Verifica se o bolsista tem vínculo ativo com alguma bolsa"""
@@ -226,8 +236,8 @@ class Frequencia(models.Model):
         unique_together = ['bolsista', 'data', 'bolsa', 'projeto'] 
 
     def __str__(self):
-        origem = self.bolsa.titulo if self.bolsa else self.projeto.nome
-        return f"{self.data} - {self.bolsista.nome} - {origem}"
+        origem = self.bolsa.titulo if self.bolsa else self.projeto
+        return f"{self.data} - {self.bolsista.matricula} - {origem}"
 
     def clean(self):
         super().clean()
@@ -561,3 +571,4 @@ class TarefaSupervisor(models.Model):
             return True, ''
         
         return False, 'Apenas supervisores gerais podem criar tarefas para outros supervisores.'
+

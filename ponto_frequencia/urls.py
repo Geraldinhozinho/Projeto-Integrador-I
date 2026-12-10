@@ -18,10 +18,10 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from operacional.views import Redirecionamento
+from operacional.views import RedirecionamentoView
 
 urlpatterns = [
-    path('', Redirecionamento.as_view(), name='redirecionamento'), 
+    path('', RedirecionamentoView.as_view(), name='redirecionamento'), 
     
     path('admin/', admin.site.urls),
     path('clockif/', include('operacional.urls')),
