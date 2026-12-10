@@ -44,9 +44,14 @@
 .projeto-actions button {
     border: none;
     border-radius: 30px;
-    padding: 10px 23px;
-    font-size: 13px;
+    padding: 9px 22px;
+    min-width: 130px;
+    font-size: 12px;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
     transition: 0.2s;
 }
 
@@ -353,7 +358,7 @@
     .projeto-content .projeto-panel {
         margin-bottom: 10px;
     }
-    
+
     .dados-content {
         grid-template-columns: 1fr;
         padding: 22px;
