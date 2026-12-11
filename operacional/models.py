@@ -177,20 +177,42 @@ class ParticipacaoProjeto(models.Model):
     
 class AgendaBolsista(models.Model):
     """Agenda de tarefas e lembretes do bolsista"""
+
+    class Status(models.TextChoices):
+        PENDENTE = 'pendente', 'Pendente'
+        CONCLUIDA = 'concluida', 'Concluída'
+        CANCELADA = 'cancelada', 'Cancelada'
+
     titulo = models.CharField(max_length=100)
     data = models.DateField()
-    descricao = models.TextField()
+    hora = models.TimeField(null=True, blank=True)
+    descricao = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDENTE)
     bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, related_name="agendas")
+
+    class Meta:
+        ordering = ['data', 'hora']
 
     def __str__(self):
         return f"{self.data} - {self.titulo} - {self.bolsista}"
 
 class AgendaSupervisor(models.Model):
     """Agenda de tarefas e lembretes do supervisor"""
+
+    class Status(models.TextChoices):
+        PENDENTE = 'pendente', 'Pendente'
+        CONCLUIDA = 'concluida', 'Concluída'
+        CANCELADA = 'cancelada', 'Cancelada'
+
     titulo = models.CharField(max_length=100)
     data = models.DateField()
-    descricao = models.TextField()
+    hora = models.TimeField(null=True, blank=True)
+    descricao = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDENTE)
     supervisor = models.ForeignKey(Supervisor, on_delete=models.CASCADE, related_name="agendas")
+
+    class Meta:
+        ordering = ['data', 'hora']
 
     def __str__(self):
         return f"{self.data} - {self.titulo} - {self.supervisor}"

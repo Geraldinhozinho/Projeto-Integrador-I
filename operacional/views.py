@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 import json
 import calendar
 from datetime import date, datetime, timedelta
+from collections import defaultdict
 
 from .models import (
     Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, 
@@ -24,6 +25,8 @@ except ImportError:
     def validar_token_qr(t): return True
     def gerar_imagem_qr(t): return ""
 
+MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+         'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
 # MIXIN DE AUTENTICAÇÃO
 class LoginNecessarioMixin:
@@ -533,17 +536,52 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
             return TarefaBolsista.objects.filter(bolsista_id=usuario_id).order_by('-data_limite')
         return TarefaBolsista.objects.none()
 
-
 class MinhaAgendaView(LoginNecessarioMixin, ListView):
     model = AgendaBolsista
     template_name = 'operacional/minha_agenda.html'
     context_object_name = 'agendas'
-    
+
+    def get_periodo(self):
+        hoje = date.today()
+        try:
+            ano = int(self.request.GET.get('ano', hoje.year))
+            mes = int(self.request.GET.get('mes', hoje.month))
+            date(ano, mes, 1)  # valida
+        except (TypeError, ValueError):
+            ano, mes = hoje.year, hoje.month
+        return ano, mes
+
     def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
-        if usuario_id:
-            return AgendaBolsista.objects.filter(bolsista_id=usuario_id).order_by('data')
-        return AgendaBolsista.objects.none()
+        if not usuario_id:
+            return AgendaBolsista.objects.none()
+        ano, mes = self.get_periodo()
+        return AgendaBolsista.objects.filter(
+            bolsista_id=usuario_id, data__year=ano, data__month=mes
+        ).order_by('data', 'hora')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        ano, mes = self.get_periodo()
+        hoje = date.today()
+
+        tarefas_por_dia = defaultdict(list)
+        for agenda in context['agendas']:
+            tarefas_por_dia[agenda.data].append(agenda)
+
+        dias = []
+        for d in calendar.Calendar(firstweekday=6).itermonthdates(ano, mes):
+            no_mes = d.month == mes
+            dias.append({
+                'data': d,
+                'no_mes': no_mes,
+                'fim_de_semana': d.weekday() >= 5,
+                'hoje': d == hoje,
+                'tarefas': tarefas_por_dia.get(d, []) if no_mes else [],
+            })
+
+        context.update({'dias': dias, 'mes_nome': MESES[mes], 'ano': ano})
+        return context
 
 class projeto(TemplateView):
     template_name = "operacional/projeto.html"

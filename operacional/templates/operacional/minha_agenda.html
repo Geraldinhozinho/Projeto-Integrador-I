@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/minha_agenda.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="agenda-page">
+
+    <div class="breadcrumb">Início > Minha Agenda</div>
+
+        <div class="agenda-header">
+            <div>
+                <h1>Minha Agenda</h1>
+                <p>Visualize suas tarefas mensais</p>
+            </div>
+
+            <button type="button" class="btn-adicionar">
+                <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+                Adicionar Tarefa
+            </button>
+        </div>
+
+    <section class="calendar-section">
+        <h2>{{ mes_nome }} de {{ ano }}</h2>
+
+        <div class="calendar">
+            <div class="calendar-weekdays">
+                <div>Dom</div>
+                <div>Seg</div>
+                <div>Ter</div>
+                <div>Qua</div>
+                <div>Qui</div>
+                <div>Sex</div>
+                <div>Sáb</div>
+            </div>
+
+            <div class="calendar-days">
+                {% for dia in dias %}
+                    <div class="day{% if dia.fim_de_semana %} weekend{% endif %}{% if dia.hoje %} today{% endif %}">
+                        {% if dia.no_mes %}
+                            <span class="day-number">{{ dia.data.day }}</span>
+
+                            {% for tarefa in dia.tarefas %}
+                                <div class="task {{ tarefa.status }}" title="{{ tarefa.descricao }}">
+                                    <strong>{% if tarefa.hora %}{{ tarefa.hora|time:"H:i" }}{% else %}--:--{% endif %}</strong>
+                                    <p>{{ tarefa.titulo }}</p>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
