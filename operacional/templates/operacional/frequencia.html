@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load dict_extras %}
 
 {% block css_personalizado %}
 <link rel="stylesheet" href="{% static 'operacional/css/frequencia.css' %}">
@@ -131,11 +132,13 @@
                         {% if freq.documentos %}<a href="{{ freq.documentos.url }}" target="_blank">Anexo</a>{% else %}-{% endif %}
                     </td>
                     <td class="opcoes">
-                        {% if freq.justificativas.exists %}
-                            <a href="{% url 'operacional:ver_justificativa' freq.pk %}" class="btn-link">Ver Justificativa</a>
+                        {% if freq.data in datas_com_justificativa %}
+                        <a href="{% url 'operacional:ver_justificativa' datas_com_justificativa|get_item:freq.data %}" class="btn-link">
+                            Ver Justificativa
+                        </a>
                         {% elif freq.status == 'FALTA' or freq.status == 'EM_ABERTO' %}
                             {% if not is_supervisor %}
-                                <a href="{% url 'operacional:criar_justificativa_frequencia' freq.pk %}" class="btn-link">Justificar</a>
+                                <a href="{% url 'operacional:criar_justificativa' %}" class="btn-link">Justificar</a>
                             {% endif %}
                         {% endif %}
                     </td>
