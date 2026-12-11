@@ -74,13 +74,13 @@
                         {% endif %}
                     </td>
                     <td class="opcoes">
-                        <a href="{% url 'comprovantes_mensais_bolsista' item.bolsista.id %}" style="margin-right: 10px;">
+                        <a href="{% url 'operacional:comprovantes_mensais_bolsista' item.bolsista.id %}" style="margin-right: 10px;">
                             Ver Comprovantes
                         </a>
                     </td>
                     <td class="opcoes">
-                        <a href="{% url 'frequencia_bolsista' item.bolsista.id %}" style="margin-right: 10px;">
-                            Ver Frequência
+                        <a href="{% url 'operacional:lista_justificativas_bolsista' item.bolsista.id %}" class="btn-link">
+                            Ver Justificativas
                         </a>
                     </td>
                 </tr>

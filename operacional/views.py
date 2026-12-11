@@ -300,55 +300,79 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
     def post(self, request, frequencia_pk=None):
         form = JustificativaForm(request.POST, request.FILES)
         
-        if form.is_valid():
-            usuario_id = request.session.get('usuario_id')
-            bolsista = get_object_or_404(Bolsista, id=usuario_id)
-            data_obj = form.cleaned_data['data_inicio']
-            
-            # 1. Cria/atualiza a frequência
-            frequencia_vinculada, created = Frequencia.objects.get_or_create(
-                bolsista=bolsista,
-                data=data_obj,
-                defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
-            )
-            
-            # Se já existia, atualiza para garantir
-            if not created:
-                frequencia_vinculada.status = 'FALTA'
-                frequencia_vinculada.observacao = 'JUSTIFICADA'
-                frequencia_vinculada.save()
-            
-            if not bolsista.setor.supervisores.exists():
-                messages.error(request, 'Nenhum supervisor encontrado para o seu setor.')
-                return redirect('operacional:frequencia')  
-            
-            # 2. ✅ Cria a justificativa EXPLICITAMENTE (mais confiável que form.save)
-            try:
-                justificativa = Justificativa.objects.create(
-                    bolsista=bolsista,
-                    frequencia=frequencia_vinculada,
-                    data_inicio=form.cleaned_data['data_inicio'],
-                    data_final=form.cleaned_data['data_final'],
-                    motivo=form.cleaned_data['motivo'],
-                    informacao_complementar=form.cleaned_data.get('informacao_complementar', ''),
-                    status='PENDENTE'
-                )
-                
-                # 3. Salva o anexo se houver
-                if form.cleaned_data.get('anexo'):
-                    justificativa.anexo = form.cleaned_data['anexo']
-                    justificativa.save()
-                
-                messages.success(request, 'Justificativa enviada com sucesso para análise.')
-                return redirect('operacional:frequencia')
-                
-            except Exception as e:
-                messages.error(request, f'Erro ao criar justificativa: {str(e)}')
-                return render(request, self.template_name, {'form': form})
+        print("\n" + "="*50)
+        print("DEBUG: Criar Justificativa")
+        print("="*50)
+        print(f"Form válido? {form.is_valid()}")
         
-        messages.error(request, 'Por favor, corrija os erros no formulário.')
-        return render(request, self.template_name, {'form': form})
-
+        if not form.is_valid():
+            print(f"ERROS DO FORM: {form.errors}")
+            messages.error(request, f'Erros no formulário: {form.errors}')
+            return render(request, self.template_name, {'form': form})
+        
+        print("✓ Form válido!")
+        
+        usuario_id = request.session.get('usuario_id')
+        bolsista = get_object_or_404(Bolsista, id=usuario_id)
+        data_obj = form.cleaned_data['data_inicio']
+        
+        print(f"Bolsista: {bolsista} (ID: {bolsista.id})")
+        print(f"Data início: {data_obj}")
+        print(f"Data final: {form.cleaned_data.get('data_final')}")
+        print(f"Motivo: {form.cleaned_data.get('motivo')}")
+        print(f"Anexo: {form.cleaned_data.get('anexo')}")
+        
+        # 1. Cria/atualiza a frequência
+        frequencia_vinculada, created = Frequencia.objects.get_or_create(
+            bolsista=bolsista,
+            data=data_obj,
+            defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
+        )
+        
+        if not created:
+            frequencia_vinculada.status = 'FALTA'
+            frequencia_vinculada.observacao = 'JUSTIFICADA'
+            frequencia_vinculada.save()
+            print(f"✓ Frequência atualizada (ID: {frequencia_vinculada.id})")
+        else:
+            print(f"✓ Frequência criada (ID: {frequencia_vinculada.id})")
+        
+        if not bolsista.setor.supervisores.exists():
+            print("✗ Nenhum supervisor encontrado!")
+            messages.error(request, 'Nenhum supervisor encontrado para o seu setor.')
+            return redirect('operacional:frequencia')
+        
+        # 2. Cria a justificativa
+        try:
+            print("Tentando criar justificativa...")
+            justificativa = Justificativa.objects.create(
+                bolsista=bolsista,
+                frequencia=frequencia_vinculada,
+                data_inicio=form.cleaned_data['data_inicio'],
+                data_final=form.cleaned_data['data_final'],
+                motivo=form.cleaned_data['motivo'],
+                informacao_complementar=form.cleaned_data.get('informacao_complementar', ''),
+                status='PENDENTE'
+            )
+            print(f"✓ Justificativa criada! ID: {justificativa.id}")
+            
+            # 3. Salva o anexo se houver
+            if form.cleaned_data.get('anexo'):
+                justificativa.anexo = form.cleaned_data['anexo']
+                justificativa.save()
+                print("✓ Anexo salvo!")
+            
+            messages.success(request, 'Justificativa enviada com sucesso para análise.')
+            print("="*50 + "\n")
+            return redirect('operacional:frequencia')
+            
+        except Exception as e:
+            print(f"✗ ERRO AO CRIAR JUSTIFICATIVA: {e}")
+            import traceback
+            traceback.print_exc()
+            messages.error(request, f'Erro ao criar justificativa: {str(e)}')
+            print("="*50 + "\n")
+            return render(request, self.template_name, {'form': form})
 class VerJustificativaView(LoginNecessarioMixin, View):
     template_name = 'operacional/ver_justificativa.html'
     
@@ -361,6 +385,7 @@ class VerJustificativaView(LoginNecessarioMixin, View):
         
         return render(request, self.template_name, {
             'justificativa': justificativa,
+            'bolsista': justificativa.bolsista,
             'is_supervisor': request.session.get('tipo_usuario') == 'supervisor',
             'acao_form': JustificativaAcaoForm(),
         })
