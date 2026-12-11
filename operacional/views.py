@@ -27,6 +27,10 @@ except ImportError:
 
 MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
          'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+from .utils.utils import calcular_distancia_km
+
+
+
 
 # MIXIN DE AUTENTICAÇÃO
 class LoginNecessarioMixin:
@@ -91,7 +95,7 @@ def calcular_dias_uteis_mes(ano, mes):
 def preencher_dias_retroativos(bolsista_id, data_referencia):
     ano = data_referencia.year
     mes = data_referencia.month
-    ontem = data_referencia.date() - timedelta(days=1)
+    ontem = data_referencia - timedelta(days=1)
     
     dias_do_mes_passados = []
     cal = calendar.monthcalendar(ano, mes)
@@ -131,10 +135,10 @@ class FrequenciaView(LoginNecessarioMixin, View):
         if tipo_usuario != 'bolsista':
             return redirect('operacional:meus_bolsistas')  
 
-        hoje = timezone.localtime(timezone.now())
-        primeiro_dia = hoje.replace(day=1, hour=0, minute=0, second=0)
-        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1], hour=23, minute=59, second=59)
-        intervalo_mes = [primeiro_dia.date(), ultimo_dia.date()]
+        hoje = timezone.localtime(timezone.now()).date()
+        primeiro_dia = hoje.replace(day=1)
+        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1])
+        intervalo_mes = [primeiro_dia, ultimo_dia]
         
         preencher_dias_retroativos(usuario_id, hoje)
 
@@ -143,14 +147,30 @@ class FrequenciaView(LoginNecessarioMixin, View):
             data__range=intervalo_mes
         ).order_by('-data', '-hora_entrada')
         
-        ultima_frequencia = frequencias.filter(status='EM_ABERTO').first() or frequencias.first()
+        ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
+        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
         dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
         bolsista = get_object_or_404(Bolsista, id=usuario_id)
+
+        justificativas_do_mes = Justificativa.objects.filter(
+            bolsista=bolsista,
+            data_inicio__lte=ultimo_dia,
+            data_final__gte=primeiro_dia
+        ).select_related('frequencia')
+        
+        datas_com_justificativa = {}
+        for j in justificativas_do_mes:
+            if j.frequencia:  
+                data_atual = j.data_inicio
+                while data_atual <= j.data_final:
+                    datas_com_justificativa[data_atual] = j.frequencia.pk  
+                    data_atual += timedelta(days=1)
 
         context = {
             'frequencias': frequencias,
             'assinatura_disponivel': False,
             'ultima_frequencia': ultima_frequencia,
+            'registro_hoje_em_aberto': registro_hoje_em_aberto,
             'resumo': {
                 'dias_previstos': dias_uteis_reais,  
                 'presencas': frequencias.filter(status='CONCLUIDA').count(),
@@ -158,6 +178,7 @@ class FrequenciaView(LoginNecessarioMixin, View):
             },
             'is_supervisor': False,
             'bolsista_matricula': bolsista.matricula,
+            'datas_com_justificativa': datas_com_justificativa,
         }
         return render(request, self.template_name, context)
 
@@ -170,21 +191,40 @@ class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
             return redirect('operacional:frequencia')  
             
         bolsista = get_object_or_404(Bolsista, id=bolsista_id)
-        hoje = timezone.localtime(timezone.now())
+        hoje = timezone.localtime(timezone.now()).date()  
         
         primeiro_dia = hoje.replace(day=1)
         ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1])
-        intervalo_mes = [primeiro_dia.date(), ultimo_dia.date()]
+        intervalo_mes = [primeiro_dia, ultimo_dia]
         
         frequencias = Frequencia.objects.filter(
             bolsista=bolsista,
             data__range=intervalo_mes
-        ).order_by('-data')
+        ).order_by('-data', '-hora_entrada')
+        
+        ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
+        
+        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+        
+        justificativas_do_mes = Justificativa.objects.filter(
+            bolsista=bolsista,
+            data_inicio__lte=ultimo_dia,
+            data_final__gte=primeiro_dia
+        ).select_related('frequencia')
+        
+        datas_com_justificativa = {}
+        for j in justificativas_do_mes:
+            if j.frequencia:  
+                data_atual = j.data_inicio
+                while data_atual <= j.data_final:
+                    datas_com_justificativa[data_atual] = j.frequencia.pk  
+                    data_atual += timedelta(days=1)
         
         context = {
             'frequencias': frequencias,
             'assinatura_disponivel': False,
-            'ultima_frequencia': frequencias.first(),
+            'ultima_frequencia': ultima_frequencia, 
+            'registro_hoje_em_aberto': registro_hoje_em_aberto, 
             'resumo': {
                 'dias_previstos': calcular_dias_uteis_mes(hoje.year, hoje.month),
                 'presencas': frequencias.filter(status='CONCLUIDA').count(),
@@ -192,6 +232,7 @@ class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
             },
             'bolsista_selecionado': bolsista,
             'is_supervisor': True,
+            'datas_com_justificativa': datas_com_justificativa,  
         }
         return render(request, self.template_name, context)
 
@@ -245,7 +286,7 @@ class MeusBolsistasView(LoginNecessarioMixin, View):
             messages.error(request, 'Supervisor não encontrado no sistema.')
             return redirect('users:login')
         
-        bolsistas = Bolsista.objects.filter(setor=supervisor_logado.setor).order_by('nome')
+        bolsistas = Bolsista.objects.filter(setor=supervisor_logado.setor).order_by('matricula')        
         hoje = timezone.localtime(timezone.now()).date()
         mes_atual = timezone.localtime(timezone.now())
         
@@ -278,6 +319,8 @@ class MeusBolsistasView(LoginNecessarioMixin, View):
         })
 
 # JUSTIFICATIVAS
+from datetime import timedelta
+
 class CriarJustificativaView(LoginNecessarioMixin, View):
     template_name = 'operacional/criar_justificativa.html'
     
@@ -298,31 +341,51 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
         if form.is_valid():
             usuario_id = request.session.get('usuario_id')
             bolsista = get_object_or_404(Bolsista, id=usuario_id)
-            data_obj = form.cleaned_data['data_inicio']
+            data_inicio = form.cleaned_data['data_inicio']
+            data_final = form.cleaned_data['data_final']
+            frequencia_vinculada = None
+            data_atual = data_inicio
+            while data_atual <= data_final:
+                freq, created = Frequencia.objects.get_or_create(
+                    bolsista=bolsista,
+                    data=data_atual,
+                    defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
+                )
+                if not created:
+                    freq.status = 'FALTA'
+                    freq.observacao = 'JUSTIFICADA'
+                    freq.save()
+                
+                if frequencia_vinculada is None:
+                    frequencia_vinculada = freq
+                
+                data_atual += timedelta(days=1)
             
-            frequencia_vinculada, _ = Frequencia.objects.get_or_create(
-                bolsista=bolsista,
-                data=data_obj,
-                defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
-            )
-            
-            if not bolsista.setor.supervisores.exists():
-                messages.error(request, 'Nenhum supervisor encontrado para o seu setor.')
-                return redirect('operacional:frequencia')  
-            
-            justificativa = form.save(commit=False)
-            justificativa.bolsista = bolsista
-            justificativa.frequencia = frequencia_vinculada
-            justificativa.status = 'PENDENTE'
-            justificativa.save()
-            
-            messages.success(request, 'Justificativa enviada com sucesso para análise.')
-            return redirect('operacional:frequencia')  
+            try:
+                justificativa = Justificativa.objects.create(
+                    bolsista=bolsista,
+                    frequencia=frequencia_vinculada,  
+                    data_inicio=data_inicio,
+                    data_final=data_final,
+                    motivo=form.cleaned_data['motivo'],
+                    informacao_complementar=form.cleaned_data.get('informacao_complementar', ''),
+                    status='PENDENTE'
+                )
+                
+                if form.cleaned_data.get('anexo'):
+                    justificativa.anexo = form.cleaned_data['anexo']
+                    justificativa.save()
+                
+                messages.success(request, f'Justificativa enviada para o período de {data_inicio.strftime("%d/%m")} a {data_final.strftime("%d/%m")}.')
+                return redirect('operacional:frequencia')
+                
+            except Exception as e:
+                messages.error(request, f'Erro ao criar justificativa: {str(e)}')
+                return render(request, self.template_name, {'form': form})
         
         messages.error(request, 'Por favor, corrija os erros no formulário.')
         return render(request, self.template_name, {'form': form})
-
-
+    
 class VerJustificativaView(LoginNecessarioMixin, View):
     template_name = 'operacional/ver_justificativa.html'
     
@@ -335,6 +398,7 @@ class VerJustificativaView(LoginNecessarioMixin, View):
         
         return render(request, self.template_name, {
             'justificativa': justificativa,
+            'bolsista': justificativa.bolsista,
             'is_supervisor': request.session.get('tipo_usuario') == 'supervisor',
             'acao_form': JustificativaAcaoForm(),
         })
@@ -428,8 +492,35 @@ class RegistrarPontoQRView(View):
             token = data.get('token')
             matricula = str(data.get('matricula', '')).strip()
 
+            lat_usuario = data.get('latitude')
+            lon_usuario = data.get('longitude')
+
             if not validar_token_qr(token):
                 return JsonResponse({'sucesso': False, 'mensagem': 'QR Code expirado ou inválido.'}, status=400)
+            
+            IFRN_LAT = -6.14606578484231   # Coordenadas do IFRN Pau dos Ferros
+            IFRN_LON = -38.20457830339268  # Coordenadas do IFRN Pau dos Ferros
+            MAX_DISTANCIA_KM = 5.0
+
+            # Verifica se o frontend conseguiu pegar o GPS
+            if lat_usuario is None or lon_usuario is None:
+                return JsonResponse({
+                    'sucesso': False, 
+                    'mensagem': 'Localização não fornecida. Permita o acesso ao GPS do seu dispositivo.'
+                }, status=400)
+
+            # Calcula a distância
+            distancia = calcular_distancia_km(
+                float(lat_usuario), float(lon_usuario), 
+                IFRN_LAT, IFRN_LON
+            )
+            
+            # Se estiver a mais de 5km, bloqueia o registro
+            if distancia > MAX_DISTANCIA_KM:
+                return JsonResponse({
+                    'sucesso': False, 
+                    'mensagem': f'Você está a {distancia:.1f}km do campus. O registro só é permitido a até 5km de distância.'
+                }, status=403)
 
             bolsista = Bolsista.objects.get(matricula=matricula)
             freq = Frequencia()

@@ -1,7 +1,115 @@
+// ============================================================
+// VARIÁVEIS GLOBAIS
+// ============================================================
 let html5QrCode;
 let isScanning = false;
 let tipoRegistroAtual = 'entrada';
 
+// Variáveis de geolocalização
+let userLat = null;
+let userLon = null;
+
+// Coordenadas do IFRN Campus Pau dos Ferros
+const IFRN_LAT = -6.14606578484231;
+const IFRN_LON = -38.20457830339268;
+const MAX_DISTANCIA_KM = 5.0;
+
+
+// ============================================================
+// FUNÇÕES DE GEOLOCALIZAÇÃO
+// ============================================================
+function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
+    const R = 6371; 
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a = 
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * 
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+}
+
+function verificarLocalizacao() {
+    const btnQr = document.getElementById('btn-escanear-qr');
+    const msgLoc = document.getElementById('msg-localizacao');
+    const msgTexto = document.getElementById('msg-localizacao-texto');
+
+    if (!btnQr) return; 
+
+    if (!navigator.geolocation) {
+        if (msgLoc && msgTexto) {
+            msgLoc.style.display = 'block';
+            msgTexto.textContent = "Seu navegador não suporta geolocalização.";
+        }
+        return;
+    }
+
+    if (msgLoc && msgTexto) {
+        msgLoc.style.display = 'block';
+        msgTexto.textContent = "Obtendo sua localização...";
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            userLat = position.coords.latitude;
+            userLon = position.coords.longitude;
+            
+            const distancia = calcularDistanciaKm(userLat, userLon, IFRN_LAT, IFRN_LON);
+
+            if (distancia <= MAX_DISTANCIA_KM) {
+                btnQr.style.display = 'block';
+                if (msgLoc) msgLoc.style.display = 'none';
+            } else {
+                btnQr.style.display = 'none';
+                if (msgLoc && msgTexto) {
+                    msgLoc.style.display = 'block';
+                    msgTexto.innerHTML = `Você está a <strong>${distancia.toFixed(1)}km</strong> do campus. Aproxime-se (máx. 5km) para registrar o ponto.`;
+                }
+            }
+        },
+        (error) => {
+            console.error("Erro ao obter localização:", error);
+            btnQr.style.display = 'none';
+            
+            if (msgLoc && msgTexto) {
+                msgLoc.style.display = 'block';
+                
+                if (error.code === error.PERMISSION_DENIED) {
+                    msgTexto.innerHTML = "<strong>Permissão negada:</strong> Você precisa permitir o acesso à localização para usar o scanner.";
+                } else {
+                    msgTexto.textContent = "Não foi possível obter sua localização. Verifique seu GPS.";
+                }
+            }
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        }
+    );
+}
+
+
+// ============================================================
+// RELÓGIO (CORRIGIDO - agora funciona!)
+// ============================================================
+function atualizarRelogio() {
+    const horaDisplay = document.getElementById('relogio-persistente');
+    if (horaDisplay) {
+        const agora = new Date();
+        horaDisplay.textContent = agora.toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+    }
+}
+
+
+// ============================================================
+// MODAL DE REGISTRO MANUAL
+// ============================================================
 function abrirModalRegistro() {
     const btn = document.getElementById('btn-registrar-frequencia');
     
@@ -113,6 +221,10 @@ function confirmarRegistro() {
     }, 1500);
 }
 
+
+// ============================================================
+// SCANNER QR CODE
+// ============================================================
 function abrirScanner() {
     const modal = document.getElementById('scanner-modal');
     if (modal) {
@@ -170,11 +282,12 @@ async function onScanSuccess(decodedText) {
     const matriculaInput = document.getElementById('matricula-input');
     const feedback = document.getElementById('scanner-feedback');
     
-    const matricula = matriculaInput ? matriculaInput.value.trim() : '';
+    const btnQr = document.querySelector('.btn-escanear-qr');
+    const matricula = btnQr ? btnQr.dataset.matricula : (matriculaInput ? matriculaInput.value.trim() : '');
     
     if (!matricula) {
         if (feedback) {
-            feedback.innerText = 'Por favor, digite sua matrícula primeiro.';
+            feedback.innerText = 'Matrícula não identificada. Faça login novamente.';
             feedback.style.color = 'red';
         }
         isScanning = true;
@@ -187,8 +300,7 @@ async function onScanSuccess(decodedText) {
     }
 
     try {
-        const btnQr = document.querySelector('.btn-escanear-qr');
-        const apiUrl = btnQr ? btnQr.dataset.apiUrl : '/frequencia/registrar-qr/';
+        const apiUrl = btnQr ? btnQr.dataset.apiUrl : '/clockif/api/registrar-ponto-qr/';
 
         const response = await fetch(apiUrl, {
             method: 'POST',
@@ -196,7 +308,12 @@ async function onScanSuccess(decodedText) {
                 'Content-Type': 'application/json',
                 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
             },
-            body: JSON.stringify({ token: decodedText, matricula: matricula })
+            body: JSON.stringify({ 
+                token: decodedText, 
+                matricula: matricula,
+                latitude: userLat,
+                longitude: userLon
+            })
         });
 
         const data = await response.json();
@@ -225,3 +342,16 @@ async function onScanSuccess(decodedText) {
         isScanning = true;
     }
 }
+
+
+// ============================================================
+// INICIALIZAÇÃO (CORRIGIDO - ordem certa!)
+// ============================================================
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Inicia o relógio IMEDIATAMENTE
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000);
+    
+    // 2. Verifica a localização
+    verificarLocalizacao();
+});

@@ -107,11 +107,11 @@
                                     <p>Supervisor</p>
                                 </button>
                                 <div id="opcoes_supervisor">
-                                    <a href="#">Meus Bolsistas</a>
-                                    <a href="#">Frequências</a>
-                                    <a href="#">Justificativas</a>
-                                    <a href="#">Tarefas</a>
-                                    <a href="#">Minha Agenda</a>
+                                    <a href="{% url 'operacional:meus_bolsistas' %}">Meus Bolsistas</a>
+                                    <a href="{% url 'operacional:frequencia' %}">Frequências</a>
+                                    <a href="{% url 'operacional:lista_justificativas_supervisor' %}">Justificativas</a>
+                                    <a href="{% url 'operacional:minhas_tarefas' %}">Tarefas</a>
+                                    <a href="{% url 'operacional:minha_agenda' %}">Minha Agenda</a>
 
                                     {% if request.session.tipo_supervisor == 'geral_bolsa' %}
                                     <a href="#">Gerenciar Setores</a>

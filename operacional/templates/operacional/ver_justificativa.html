@@ -14,8 +14,8 @@
     <h1 class="page-title">Detalhes da Justificativa</h1>
 
     <div class="alert-info">
-        <strong>Referente à falta do dia:</strong> {{ justificativa.data_inicio|date:"d/m/Y" }}
-    </div>
+        <strong>Referente ao período:</strong> {{ justificativa.data_inicio|date:"d/m/Y" }} a {{ justificativa.data_final|date:"d/m/Y" }}
+        </div>
 
     <div class="form-justificativa">
         <!-- Status -->
@@ -80,15 +80,17 @@
         <!-- Ações -->
         <div class="form-actions" style="display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 30px;">
             <!-- Botão Voltar (para todos) -->
-            <a href="{% url 'frequencia' %}" class="btn btn-secondary">
-                Voltar para Frequências
-            </a>
+            <div class="form-actions" style="margin-top: 30px; display: flex; justify-content: flex-start;">
+                <a href="{% url 'operacional:frequencia_bolsista' bolsista.id %}" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 10px 25px; border: none; border-radius: 4px; text-decoration: none; font-weight: bold;">
+                    Voltar para Frequências
+                </a>
+            </div>
             
             <!-- Botões de Ação (só para supervisor) -->
             {% if is_supervisor %}
                 <div style="display: flex; gap: 10px;">
                     <!-- Aprovar -->
-                    <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}">
+                    <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}">
                         {% csrf_token %}
                         <input type="hidden" name="acao" value="aprovar">
                         <button type="submit" class="btn btn-success">Aprovar</button>
@@ -104,7 +106,7 @@
                         <h3 style="margin-top: 0; color: #721c24;">Indeferir Justificativa</h3>
                         <p>Informe o motivo do indeferimento (opcional):</p>
 
-                        <form method="post" action="{% url 'aprovar_rejeitar_justificativa' justificativa.pk %}">
+                        <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}">
                             {% csrf_token %}
                             <input type="hidden" name="acao" value="rejeitar">
 
