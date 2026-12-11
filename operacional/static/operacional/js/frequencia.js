@@ -1,4 +1,6 @@
+// ============================================================
 // VARIÁVEIS GLOBAIS
+// ============================================================
 let html5QrCode;
 let isScanning = false;
 let tipoRegistroAtual = 'entrada';
@@ -13,7 +15,9 @@ const IFRN_LON = -38.20457830339268;
 const MAX_DISTANCIA_KM = 5.0;
 
 
+// ============================================================
 // FUNÇÕES DE GEOLOCALIZAÇÃO
+// ============================================================
 function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
     const R = 6371; 
     const dLat = (lat2 - lat1) * (Math.PI / 180);
@@ -87,7 +91,25 @@ function verificarLocalizacao() {
 }
 
 
-// MODAL DE REGISTRO MANUAL (Entrada/Saída)
+// ============================================================
+// RELÓGIO (CORRIGIDO - agora funciona!)
+// ============================================================
+function atualizarRelogio() {
+    const horaDisplay = document.getElementById('relogio-persistente');
+    if (horaDisplay) {
+        const agora = new Date();
+        horaDisplay.textContent = agora.toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+    }
+}
+
+
+// ============================================================
+// MODAL DE REGISTRO MANUAL
+// ============================================================
 function abrirModalRegistro() {
     const btn = document.getElementById('btn-registrar-frequencia');
     
@@ -200,7 +222,9 @@ function confirmarRegistro() {
 }
 
 
+// ============================================================
 // SCANNER QR CODE
+// ============================================================
 function abrirScanner() {
     const modal = document.getElementById('scanner-modal');
     if (modal) {
@@ -320,21 +344,14 @@ async function onScanSuccess(decodedText) {
 }
 
 
-// RELÓGIO E INICIALIZAÇÃO
+// ============================================================
+// INICIALIZAÇÃO (CORRIGIDO - ordem certa!)
+// ============================================================
 document.addEventListener('DOMContentLoaded', function () {
+    // 1. Inicia o relógio IMEDIATAMENTE
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000);
+    
+    // 2. Verifica a localização
     verificarLocalizacao();
-
-    const horaDisplay = document.getElementById('hora-atual-display');
-    if (horaDisplay) {
-        function atualizarRelogio() {
-            const agora = new Date();
-            horaDisplay.textContent = agora.toLocaleTimeString('pt-BR', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            });
-        }
-        atualizarRelogio();
-        setInterval(atualizarRelogio, 1000);
-    }
 });

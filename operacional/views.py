@@ -92,7 +92,7 @@ def calcular_dias_uteis_mes(ano, mes):
 def preencher_dias_retroativos(bolsista_id, data_referencia):
     ano = data_referencia.year
     mes = data_referencia.month
-    ontem = data_referencia.date() - timedelta(days=1)
+    ontem = data_referencia - timedelta(days=1)
     
     dias_do_mes_passados = []
     cal = calendar.monthcalendar(ano, mes)
@@ -132,10 +132,10 @@ class FrequenciaView(LoginNecessarioMixin, View):
         if tipo_usuario != 'bolsista':
             return redirect('operacional:meus_bolsistas')  
 
-        hoje = timezone.localtime(timezone.now())
-        primeiro_dia = hoje.replace(day=1, hour=0, minute=0, second=0)
-        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1], hour=23, minute=59, second=59)
-        intervalo_mes = [primeiro_dia.date(), ultimo_dia.date()]
+        hoje = timezone.localtime(timezone.now()).date()
+        primeiro_dia = hoje.replace(day=1)
+        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1])
+        intervalo_mes = [primeiro_dia, ultimo_dia]
         
         preencher_dias_retroativos(usuario_id, hoje)
 
@@ -144,14 +144,18 @@ class FrequenciaView(LoginNecessarioMixin, View):
             data__range=intervalo_mes
         ).order_by('-data', '-hora_entrada')
         
-        ultima_frequencia = frequencias.filter(status='EM_ABERTO').first() or frequencias.first()
+        ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
+        
+        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+        
         dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
         bolsista = get_object_or_404(Bolsista, id=usuario_id)
 
         context = {
             'frequencias': frequencias,
             'assinatura_disponivel': False,
-            'ultima_frequencia': ultima_frequencia,
+            'ultima_frequencia': ultima_frequencia,  
+            'registro_hoje_em_aberto': registro_hoje_em_aberto,  
             'resumo': {
                 'dias_previstos': dias_uteis_reais,  
                 'presencas': frequencias.filter(status='CONCLUIDA').count(),
@@ -301,28 +305,49 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
             bolsista = get_object_or_404(Bolsista, id=usuario_id)
             data_obj = form.cleaned_data['data_inicio']
             
-            frequencia_vinculada, _ = Frequencia.objects.get_or_create(
+            # 1. Cria/atualiza a frequência
+            frequencia_vinculada, created = Frequencia.objects.get_or_create(
                 bolsista=bolsista,
                 data=data_obj,
                 defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
             )
             
+            # Se já existia, atualiza para garantir
+            if not created:
+                frequencia_vinculada.status = 'FALTA'
+                frequencia_vinculada.observacao = 'JUSTIFICADA'
+                frequencia_vinculada.save()
+            
             if not bolsista.setor.supervisores.exists():
                 messages.error(request, 'Nenhum supervisor encontrado para o seu setor.')
                 return redirect('operacional:frequencia')  
             
-            justificativa = form.save(commit=False)
-            justificativa.bolsista = bolsista
-            justificativa.frequencia = frequencia_vinculada
-            justificativa.status = 'PENDENTE'
-            justificativa.save()
-            
-            messages.success(request, 'Justificativa enviada com sucesso para análise.')
-            return redirect('operacional:frequencia')  
+            # 2. ✅ Cria a justificativa EXPLICITAMENTE (mais confiável que form.save)
+            try:
+                justificativa = Justificativa.objects.create(
+                    bolsista=bolsista,
+                    frequencia=frequencia_vinculada,
+                    data_inicio=form.cleaned_data['data_inicio'],
+                    data_final=form.cleaned_data['data_final'],
+                    motivo=form.cleaned_data['motivo'],
+                    informacao_complementar=form.cleaned_data.get('informacao_complementar', ''),
+                    status='PENDENTE'
+                )
+                
+                # 3. Salva o anexo se houver
+                if form.cleaned_data.get('anexo'):
+                    justificativa.anexo = form.cleaned_data['anexo']
+                    justificativa.save()
+                
+                messages.success(request, 'Justificativa enviada com sucesso para análise.')
+                return redirect('operacional:frequencia')
+                
+            except Exception as e:
+                messages.error(request, f'Erro ao criar justificativa: {str(e)}')
+                return render(request, self.template_name, {'form': form})
         
         messages.error(request, 'Por favor, corrija os erros no formulário.')
         return render(request, self.template_name, {'form': form})
-
 
 class VerJustificativaView(LoginNecessarioMixin, View):
     template_name = 'operacional/ver_justificativa.html'

@@ -24,85 +24,66 @@
         <div class="card-ultima-marcacao">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-titulo mb-0">Última Marcação</h3>
-            
-                {% if ultima_frequencia %}
-                    {% if not is_supervisor %}
-                        {% if ultima_frequencia.status == 'FALTA' or ultima_frequencia.status == 'EM_ABERTO' %}
-                            <a href="{% url 'operacional:criar_justificativa_frequencia' ultima_frequencia.id %}" class="btn btn-sm btn-warning">
-                                <i class="bi bi-plus-circle"></i> Adicionar Justificativa
-                            </a>
-                        {% endif %}
-                    {% else %}
+                
+                {% if not is_supervisor %}
+                    <!-- Botão genérico: abre o formulário para a pessoa escolher o dia -->
+                    <a href="{% url 'operacional:criar_justificativa' %}" class="btn btn-sm btn-warning">
+                        <i class="bi bi-plus-circle"></i> Adicionar Justificativa
+                    </a>
+                {% else %}
+                    {% if bolsista_selecionado %}
                         <a href="{% url 'operacional:lista_justificativas_bolsista' bolsista_selecionado.id %}" class="btn btn-sm btn-info">
                             <i class="bi bi-list-ul"></i> Ver Todas as Justificativas
                         </a>
                     {% endif %}
-                {% else %}
-                    <span class="text-muted small"></span>
                 {% endif %}
             </div>
-
-            {% if ultima_frequencia %}
-            <p class="data-marcacao">{{ ultima_frequencia.data|date:"d \d\e b \d\e Y - l" }}</p>
-            <div class="hora-grande">
-                {% if ultima_frequencia.hora_saida %}
-                    {{ ultima_frequencia.hora_saida|time:"H:i:s" }}
+        
+            <!-- RELÓGIO -->
+            <div class="hora-grande" id="relogio-persistente">--:--:--</div>
+        
+            <!-- DATA E HORÁRIOS DA ÚLTIMA MARCAÇÃO (agora à esquerda) -->
+            <div style="text-align: left; margin-bottom: 15px; min-height: 40px; padding-left: 5px;">
+                {% if ultima_frequencia %}
+                    <p class="data-marcacao" style="margin-bottom: 2px;">
+                        {{ ultima_frequencia.data|date:"d \d\e b \d\e Y - l" }}
+                    </p>
+                    <p style="font-size: 0.85em; color: #666;">
+                        Entrada: {{ ultima_frequencia.hora_entrada|time:"H:i" }} | Saída: {{ ultima_frequencia.hora_saida|time:"H:i" }}
+                    </p>
                 {% else %}
-                    {{ ultima_frequencia.hora_entrada|time:"H:i:s" }}
+                    <p class="sem-marcacao" style="color: #888;">Nenhuma marcação concluída registrada.</p>
                 {% endif %}
             </div>
-
-            <div class="acoes-marcacao">
-                <!-- AÇÕES DO BOLSISTA -->
-                <div id="msg-localizacao" class="alert alert-warning" style="display: none; margin-bottom: 15px; padding: 12px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px;">
-                    <i class="bi bi-geo-alt-fill"></i> <span id="msg-localizacao-texto">Verificando sua localização...</span>
-                </div>
-
+        
+            <!-- ALERTA DE PENDÊNCIA -->
+            {% if registro_hoje_em_aberto %}
+            <div class="alert-warning" style="margin-bottom: 15px; text-align: left;">
+                <p>Há um registro sem saída hoje ({{ registro_hoje_em_aberto.hora_entrada|time:"H:i" }}). Avise seu supervisor se não conseguir registrar.</p>
+            </div>
+            {% endif %}
+        
+            <!-- BOTÕES -->
+            {% if not is_supervisor %}
+            <div class="acoes-marcacao" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start;">
+                
                 <button type="button" id="btn-escanear-qr" class="btn btn-primary btn-escanear-qr" 
                         data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
                         data-matricula="{{ bolsista_matricula }}"
                         style="display: none;">
                     <i class="bi bi-qr-code-scan"></i> Escanear QR Code (Ponto no Campus)
                 </button>
-                
-                {% if ultima_frequencia.status == 'EM_ABERTO' %}
-                <form method="post" action="{% url 'operacional:registrar_saida' %}" class="form-inline">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-saida">Registrar Saída</button>
-                </form>
-                {% else %}
-                <form method="post" action="{% url 'operacional:registrar_entrada' %}" class="form-inline">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-entrada">Registrar Entrada</button>
-                </form>
-                {% endif %}
-            </div>
-
-            {% if ultima_frequencia.status == 'EM_ABERTO' %}
-            <div class="alert-warning">
-                <p>Há um registro sem saída. Avise seu supervisor se não conseguir registrar.</p>
-            </div>
-            {% endif %}
-
-            {% else %}
-            <!-- QUANDO NÃO HÁ REGISTRO NO DIA -->
-            <p class="sem-marcacao">Nenhuma marcação registrada hoje</p>
-
-            <!-- AÇÕES DO BOLSISTA QUANDO NÃO HÁ REGISTRO -->
-            <div class="hora-grande" id="hora-atual-display">--:--:--</div>
-            <div class="acoes-rapidas" style="margin-top: 20px;">
-                <button type="button" onclick="abrirScanner()" class="btn btn-primary btn-escanear-qr"
-                    data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
-                    data-matricula="{{ bolsista_matricula }}"> <!-- MATRÍCULA AUTOMÁTICA AQUI -->
-                    Escanear QR Code (Ponto no Campus)
-                </button>
-
+        
                 <button type="button" id="btn-registrar-frequencia" onclick="abrirModalRegistro()"
-                    class="btn btn-success btn-registrar-frequencia" 
-                    data-url-entrada="{% url 'operacional:registrar_entrada' %}"
-                    data-url-saida="{% url 'operacional:registrar_saida' %}" 
-                    data-status-atual="CONCLUIDA">
-                    Registrar Entrada
+                        class="btn btn-success btn-registrar-frequencia" 
+                        data-url-entrada="{% url 'operacional:registrar_entrada' %}"
+                        data-url-saida="{% url 'operacional:registrar_saida' %}" 
+                        data-status-atual="{% if registro_hoje_em_aberto %}EM_ABERTO{% else %}CONCLUIDA{% endif %}">
+                    {% if registro_hoje_em_aberto %}
+                        Registrar Saída
+                    {% else %}
+                        Registrar Entrada
+                    {% endif %}
                 </button>
             </div>
             {% endif %}
@@ -127,12 +108,12 @@
         </div>
     </div>
 
-    <!-- TABELA DE FREQUÊNCIAS (Mantida igual) -->
+    <!-- TABELA DE FREQUÊNCIAS -->
     <div class="tabela-container">
         <table class="tabela-frequencia">
             <thead>
                 <tr>
-                    <th>Data</th><th>Entrada</th><th>Saída</th><th>Assinatura</th><th>Status</th><th>Observação</th><th>Documentos</th><th>Ações</th>
+                    <th>Data</th><th>Entrada</th><th>Saída</th><th>Status</th><th>Observação</th><th>Documentos</th><th>Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -141,10 +122,6 @@
                     <td>{{ freq.data|date:"d/m/Y" }}</td>
                     <td>{{ freq.hora_entrada|time:"H:i"|default:"--:--" }}</td>
                     <td>{{ freq.hora_saida|time:"H:i"|default:"--:--" }}</td>
-                    <td class="assinatura">
-                        {% if freq.assinatura %}<span>{{ freq.bolsista.nome }}</span>
-                        {% else %}<span class="etiqueta-assinatura etiqueta-nao-assinado">Pendente</span>{% endif %}
-                    </td>
                     <td><span class="etiqueta-status etiqueta-{{ freq.status|lower }}">{{ freq.get_status_display }}</span></td>
                     <td>
                         {% if freq.observacao %}<span class="etiqueta-observacao">{{ freq.observacao|truncatechars:30|default:"-" }}</span>
@@ -171,7 +148,7 @@
     </div>
 </div>
 
-<!-- Modal do Scanner (Input de matrícula REMOVIDO) -->
+<!-- Modal do Scanner -->
 <div id="scanner-modal" class="modal-overlay modal-scanner">
     <div class="modal-content">
         <h3 class="modal-titulo">Escanear QR Code</h3>
@@ -185,97 +162,5 @@
 <!-- Scripts -->
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script src="{% static 'operacional/js/frequencia.js' %}"></script>
-
-<script>
-    // 1. RELÓGIO ATUALIZANDO (Corrigido e robusto)
-    document.addEventListener('DOMContentLoaded', function () {
-        const horaDisplay = document.getElementById('hora-atual-display');
-
-        if (horaDisplay) {
-            function atualizarRelogio() {
-                const agora = new Date();
-                horaDisplay.textContent = agora.toLocaleTimeString('pt-BR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit'
-                });
-            }
-            atualizarRelogio(); // Executa imediatamente
-            setInterval(atualizarRelogio, 1000); // Atualiza a cada 1 segundo
-        }
-    });
-
-    // 2. FUNÇÃO PARA ABRIR O SCANNER COM MATRÍCULA AUTOMÁTICA
-    function abrirScanner() {
-        // Pega a matrícula diretamente do botão que foi clicado
-        const botaoClicado = event.target.closest('.btn-escanear-qr');
-        const matriculaAutomatica = botaoClicado.getAttribute('data-matricula');
-        const apiUrl = botaoClicado.getAttribute('data-api-url');
-
-        // Exibe o modal
-        document.getElementById('scanner-modal').style.display = 'flex';
-
-        // Inicia o scanner (ajuste conforme seu frequencia.js, mas passando a matrícula)
-        if (typeof Html5Qrcode !== 'undefined') {
-            const html5QrCode = new Html5Qrcode("reader");
-            html5QrCode.start(
-                { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                (decodedText, decodedResult) => {
-                    // SUCESSO NA LEITURA DO QR CODE
-                    html5QrCode.stop().then(() => {
-                        document.getElementById('scanner-modal').style.display = 'none';
-                        enviarPontoQR(apiUrl, decodedText, matriculaAutomatica);
-                    });
-                },
-                (errorMessage) => {
-                    // Erro de leitura (pode ignorar, é normal enquanto escaneia)
-                }
-            ).catch(err => {
-                console.error("Erro ao iniciar câmera:", err);
-                alert("Não foi possível acessar a câmera. Verifique as permissões.");
-                fecharScanner();
-            });
-        }
-    }
-
-    function fecharScanner() {
-        document.getElementById('scanner-modal').style.display = 'none';
-        if (typeof html5QrCode !== 'undefined' && html5QrCode.isScanning) {
-            html5QrCode.stop();
-        }
-    }
-
-    // 3. FUNÇÃO QUE ENVIA OS DADOS PARA O BACKEND
-    function enviarPontoQR(apiUrl, token, matricula) {
-        const feedback = document.getElementById('scanner-feedback');
-        feedback.textContent = "Processando...";
-
-        fetch(apiUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            },
-            body: JSON.stringify({
-                token: token,
-                matricula: matricula // Envia a matrícula automática, sem precisar digitar
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.sucesso) {
-                alert(data.mensagem);
-                window.location.reload(); // Recarrega a página para atualizar a tabela
-            } else {
-                alert("Erro: " + data.mensagem);
-            }
-        })
-        .catch(error => {
-            console.error('Erro:', error);
-            alert("Ocorreu um erro ao processar o ponto.");
-        });
-    }
-</script>
 
 {% endblock %}
