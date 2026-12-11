@@ -24,6 +24,10 @@ except ImportError:
     def validar_token_qr(t): return True
     def gerar_imagem_qr(t): return ""
 
+from .utils.utils import calcular_distancia_km
+
+
+
 
 # MIXIN DE AUTENTICAÇÃO
 class LoginNecessarioMixin:
@@ -242,7 +246,7 @@ class MeusBolsistasView(LoginNecessarioMixin, View):
             messages.error(request, 'Supervisor não encontrado no sistema.')
             return redirect('users:login')
         
-        bolsistas = Bolsista.objects.filter(setor=supervisor_logado.setor).order_by('nome')
+        bolsistas = Bolsista.objects.filter(setor=supervisor_logado.setor).order_by('matricula')        
         hoje = timezone.localtime(timezone.now()).date()
         mes_atual = timezone.localtime(timezone.now())
         
@@ -425,8 +429,35 @@ class RegistrarPontoQRView(View):
             token = data.get('token')
             matricula = str(data.get('matricula', '')).strip()
 
+            lat_usuario = data.get('latitude')
+            lon_usuario = data.get('longitude')
+
             if not validar_token_qr(token):
                 return JsonResponse({'sucesso': False, 'mensagem': 'QR Code expirado ou inválido.'}, status=400)
+            
+            IFRN_LAT = -6.14606578484231   # Coordenadas do IFRN Pau dos Ferros
+            IFRN_LON = -38.20457830339268  # Coordenadas do IFRN Pau dos Ferros
+            MAX_DISTANCIA_KM = 5.0
+
+            # Verifica se o frontend conseguiu pegar o GPS
+            if lat_usuario is None or lon_usuario is None:
+                return JsonResponse({
+                    'sucesso': False, 
+                    'mensagem': 'Localização não fornecida. Permita o acesso ao GPS do seu dispositivo.'
+                }, status=400)
+
+            # Calcula a distância
+            distancia = calcular_distancia_km(
+                float(lat_usuario), float(lon_usuario), 
+                IFRN_LAT, IFRN_LON
+            )
+            
+            # Se estiver a mais de 5km, bloqueia o registro
+            if distancia > MAX_DISTANCIA_KM:
+                return JsonResponse({
+                    'sucesso': False, 
+                    'mensagem': f'Você está a {distancia:.1f}km do campus. O registro só é permitido a até 5km de distância.'
+                }, status=403)
 
             bolsista = Bolsista.objects.get(matricula=matricula)
             freq = Frequencia()

@@ -54,10 +54,15 @@
 
             <div class="acoes-marcacao">
                 <!-- AÇÕES DO BOLSISTA -->
-                <button type="button" onclick="abrirScanner()" class="btn btn-primary btn-escanear-qr"
-                    data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
-                    data-matricula="{{ bolsista_matricula }}"> <!-- MATRÍCULA AUTOMÁTICA AQUI -->
-                    Escanear QR Code (Ponto no Campus)
+                <div id="msg-localizacao" class="alert alert-warning" style="display: none; margin-bottom: 15px; padding: 12px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px;">
+                    <i class="bi bi-geo-alt-fill"></i> <span id="msg-localizacao-texto">Verificando sua localização...</span>
+                </div>
+
+                <button type="button" id="btn-escanear-qr" class="btn btn-primary btn-escanear-qr" 
+                        data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
+                        data-matricula="{{ bolsista_matricula }}"
+                        style="display: none;">
+                    <i class="bi bi-qr-code-scan"></i> Escanear QR Code (Ponto no Campus)
                 </button>
                 
                 {% if ultima_frequencia.status == 'EM_ABERTO' %}
@@ -151,8 +156,10 @@
                     <td class="opcoes">
                         {% if freq.justificativas.exists %}
                             <a href="{% url 'operacional:ver_justificativa' freq.pk %}" class="btn-link">Ver Justificativa</a>
-                        {% elif freq.status == 'FALTA' and not is_supervisor %}
-                            <a href="{% url 'operacional:criar_justificativa_frequencia' freq.pk %}" class="btn-link">Justificar</a>
+                        {% elif freq.status == 'FALTA' or freq.status == 'EM_ABERTO' %}
+                            {% if not is_supervisor %}
+                                <a href="{% url 'operacional:criar_justificativa_frequencia' freq.pk %}" class="btn-link">Justificar</a>
+                            {% endif %}
                         {% endif %}
                     </td>
                 </tr>
