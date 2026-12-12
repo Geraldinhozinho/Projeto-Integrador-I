@@ -50,7 +50,7 @@
 
                     <td class="assinatura">
                         {% if registro.assinatura %}
-                            {{ registro.assinatura }}
+                            {{ registro.bolsista.nome }}
                         {% endif %}
 
                         {% if registro.ausente %}
@@ -63,7 +63,7 @@
                     <td>
                         {% if registro.observacao %}
                             <span class="etiqueta-status etiqueta-status-observacao">
-                                {{ registro.observacao }}
+                                {{ registro.get_observacao_display  }}
                             </span>
                         {% endif %}
                     </td>
@@ -71,7 +71,7 @@
                     <td>
                         {% if registro.status %}
                             <span class="etiqueta-status etiqueta-status-status">
-                                {{ registro.status }}
+                                {{ registro.get_status_display }}
                             </span>
                         {% endif %}
                     </td>

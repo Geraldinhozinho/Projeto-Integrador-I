@@ -1,20 +1,29 @@
+import holidays
+from django.db.models import Max, Q
 from django.urls import reverse_lazy
+from django.template.loader import render_to_string
 from django.views.generic import RedirectView, TemplateView, ListView, DetailView, View
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.db.models import Max
 from django.contrib import messages
 from django.views.decorators.http import require_POST
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.http import HttpResponse
 import json
 import calendar
 from datetime import date, datetime, timedelta
 from collections import defaultdict
+from io import BytesIO
+from xhtml2pdf import pisa
+from pathlib import Path
 
 from .models import (
     Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, 
-    Historico, Supervisor, Setor, Projeto, TarefaBolsista
+    Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa
 )
 from .forms import JustificativaForm, JustificativaAcaoForm
 
@@ -92,36 +101,58 @@ def calcular_dias_uteis_mes(ano, mes):
     return dias_uteis
 
 
+def _status_para(obs):
+    return 'Fim de semana' if obs == 'Fim de semana' else 'Concluida'
+
+
 def preencher_dias_retroativos(bolsista_id, data_referencia):
-    ano = data_referencia.year
-    mes = data_referencia.month
+    ano, mes = data_referencia.year, data_referencia.month
     ontem = data_referencia - timedelta(days=1)
-    
-    dias_do_mes_passados = []
-    cal = calendar.monthcalendar(ano, mes)
-    for semana in cal:
-        for dia in semana:
-            if dia != 0:
-                data_obj = date(ano, mes, dia)
-                if data_obj <= ontem:
-                    dias_do_mes_passados.append(data_obj)
-    
-    registros_existentes = Frequencia.objects.filter(
-        bolsista_id=bolsista_id,
-        data__in=dias_do_mes_passados
-    ).values_list('data', flat=True)
-    
-    for dia in dias_do_mes_passados:
-        if dia not in registros_existentes:
-            status_dia = 'FALTA' if dia.weekday() < 5 else 'FIM_DE_SEMANA'
-            obs_dia = 'Ausência não registrada (gerado automaticamente)' if status_dia == 'FALTA' else 'Fim de Semana'
-                
-            Frequencia.objects.create(
-                bolsista_id=bolsista_id,
-                data=dia,
-                status=status_dia,
-                observacao=obs_dia
-            )
+
+    # Dias do mês até ontem (no dia 1 não há nenhum)
+    ultimo = ontem.day if ontem.month == mes else 0
+    dias_passados = [date(ano, mes, d) for d in range(1, ultimo + 1)]
+    if not dias_passados:
+        return
+
+    # {data: 'FIM_DE_SEMANA' | 'FERIADO' | 'RECESSO' | 'PROVAS_FINAIS'}
+    sem_expediente = observacoes_do_mes(ano, mes)
+
+    # 1) Cria os dias que ainda não têm registro
+    existentes = set(
+        Frequencia.objects.filter(bolsista_id=bolsista_id, data__in=dias_passados)
+        .values_list('data', flat=True)
+    )
+
+    novos = []
+    for dia in dias_passados:
+        if dia in existentes:
+            continue
+        obs = sem_expediente.get(dia)  # None em dia letivo normal
+        novos.append(Frequencia(
+            bolsista_id=bolsista_id,
+            data=dia,
+            status=_status_para(obs) if obs else 'FALTA',
+            observacao=obs,
+        ))
+    Frequencia.objects.bulk_create(novos)
+
+    # 2) Corrige registros automáticos que já foram criados como falta (ou fim de semana)
+    #    em dia sem expediente, incluindo os gerados pelas versões antigas desta função
+    for obs in set(sem_expediente.values()):
+        datas = [d for d in dias_passados if sem_expediente.get(d) == obs]
+        if not datas:
+            continue
+        Frequencia.objects.filter(
+            Q(observacao__isnull=True)
+            | Q(observacao='')
+            | Q(observacao__startswith='Ausência')
+            | Q(observacao='Fim de Semana'),
+            bolsista_id=bolsista_id,
+            data__in=datas,
+            hora_entrada__isnull=True,
+            status__in=['FALTA', 'Falta', 'FIM_DE_SEMANA', 'Concluida'],
+        ).update(status=_status_para(obs), observacao=obs)
 
 
 # FREQUÊNCIA
@@ -560,7 +591,14 @@ class ComprovantesMensaisView(LoginNecessarioMixin, View):
         else:
             return redirect('users:login')
 
-        frequencias = Frequencia.objects.filter(bolsista=bolsista).values('data__year', 'data__month').annotate(ultima_data=Max('data')).order_by('-data__year', '-data__month')
+        hoje = timezone.localdate()
+
+        frequencias = (
+            Frequencia.objects.filter(bolsista=bolsista, data__lte=hoje)
+            .values('data__year', 'data__month')
+            .annotate(ultima_data=Max('data'))
+            .order_by('-data__year', '-data__month')
+        )
         meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
         comprovantes = [{
@@ -571,7 +609,7 @@ class ComprovantesMensaisView(LoginNecessarioMixin, View):
             'programa': 'Apoio à Formação Estudantil (PF)',
             'tipo': 'Folha de Frequência',
             'ultima_atualizacao': registro['ultima_data'],
-            'arquivo': None,
+            'finalizado': index > 1,
         } for index, registro in enumerate(frequencias, start=1)]
 
         return render(request, self.template_name, {
@@ -674,5 +712,189 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
         context.update({'dias': dias, 'mes_nome': MESES[mes], 'ano': ano})
         return context
 
-class projeto(TemplateView):
-    template_name = "operacional/projeto.html"
+
+
+def link_callback(uri, rel):
+    """Resolve /static/... para o caminho real no disco."""
+    if uri.startswith(settings.STATIC_URL):
+        caminho = finders.find(uri.replace(settings.STATIC_URL, '', 1))
+        if caminho:
+            return caminho
+    return uri
+
+
+NOMES_OBSERVACAO = dict(Frequencia.OBSERVACAO_CHOICES)
+
+
+def gerar_pdf_frequencia(request, bolsista_id, mes, ano):
+    bolsista = get_object_or_404(Bolsista, pk=bolsista_id)
+    participacaoProjeto = ParticipacaoProjeto.objects.filter(bolsista=bolsista).first()
+    vinculo = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista).first()
+
+    vinculoBolsista = None
+    projetoBolsista = None
+    if vinculo and vinculo.ativo == True:
+        vinculoBolsista = vinculo.bolsa
+    elif participacaoProjeto and participacaoProjeto.ativo == True:
+        projetoBolsista = participacaoProjeto.projeto
+    
+
+    freqs = Frequencia.objects.filter(
+        bolsista=bolsista, data__year=ano, data__month=mes
+    ).select_related('bolsa', 'projeto')
+
+    if request.GET.get('bolsa'):
+        freqs = freqs.filter(bolsa_id=request.GET['bolsa'])
+    elif request.GET.get('projeto'):
+        freqs = freqs.filter(projeto_id=request.GET['projeto'])
+
+    registro_projeto = freqs.filter(projeto__isnull=False).first()
+    projeto = registro_projeto.projeto if registro_projeto else None
+
+    if projeto:
+        supervisores = projeto.responsaveis.filter(ativo=True)
+    elif bolsista.setor_id:
+        supervisores = Supervisor.objects.filter(setor=bolsista.setor, ativo=True)
+    else:
+        supervisores = Supervisor.objects.none()
+    supervisor_nome = ', '.join(s.nome for s in supervisores)
+
+    por_dia = {}
+    for f in freqs:
+        atual = por_dia.get(f.data.day)
+        if atual is None or (not atual.hora_entrada and f.hora_entrada):
+            por_dia[f.data.day] = f
+
+    observacoes = observacoes_do_mes(ano, mes)
+
+    linhas = []
+    for dia in range(1, calendar.monthrange(ano, mes)[1] + 1):
+        d = date(ano, mes, dia)
+        registro = por_dia.get(dia)
+        entrada = registro.hora_entrada if registro else None
+        saida = registro.hora_saida if registro else None
+        obs_dia = observacoes.get(d)
+
+        rotulo = ''
+        if not entrada and obs_dia:
+            if obs_dia == 'FIM_DE_SEMANA':
+                rotulo = 'Domingo' if d.weekday() == 6 else 'Sábado'
+            else:
+                rotulo = NOMES_OBSERVACAO.get(obs_dia, obs_dia)
+
+        observacao = ''
+        if registro and registro.observacao and not rotulo:
+            observacao = registro.get_observacao_display()
+
+        linhas.append({
+            'dia': dia,
+            'rotulo': rotulo,
+            'entrada': entrada,
+            'saida': saida,
+            'observacao': observacao,
+        })
+
+    css = Path(finders.find('operacional/css/pdf_folha.css')).read_text(encoding='utf-8')
+    logo = finders.find('operacional/img/IFRN - Logo_Color Hor Compl.png')
+
+    context = {
+        'css': css,
+        'logo_path': logo,
+        'bolsista': bolsista,
+        'supervisor_nome': supervisor_nome,
+        'nome_mes': MESES[mes],
+        'ano': ano,
+        'linhas': linhas,
+        'vinculoBolsista': vinculoBolsista,
+        'projetoBolsista': projetoBolsista,
+    }
+
+    html_string = render_to_string('operacional/pdf_folha.html', context)
+
+    resultado = BytesIO()
+    pdf = pisa.pisaDocument(
+        BytesIO(html_string.encode('UTF-8')), resultado, link_callback=link_callback
+    )
+
+    if not pdf.err:
+        response = HttpResponse(resultado.getvalue(), content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="Frequencia_{mes}_{ano}.pdf"'
+        return response
+
+    return HttpResponse('Erro ao gerar PDF', status=500)
+
+def observacoes_do_mes(ano, mes):
+    """{data: código} dos dias especiais: FIM_DE_SEMANA, evento do calendário ou FERIADO."""
+    total_dias = calendar.monthrange(ano, mes)[1]
+    eventos = list(CalendarioAcademico.objects.filter(
+        data_inicio__lte=date(ano, mes, total_dias),
+        data_fim__gte=date(ano, mes, 1),
+    ))
+    feriados = holidays.Brazil(subdiv='RN', years=ano)
+
+    resultado = {}
+    for dia in range(1, total_dias + 1):
+        d = date(ano, mes, dia)
+        if d.weekday() >= 5:
+            resultado[d] = 'FIM_DE_SEMANA'
+            continue
+        evento = next((e for e in eventos if e.data_inicio <= d <= e.data_fim), None)
+        if evento:
+            resultado[d] = evento.tipo
+        elif d in feriados:
+            resultado[d] = 'FERIADO'
+    return resultado
+
+
+def _status_para(obs):
+    return 'FIM_DE_SEMANA' if obs == 'FIM_DE_SEMANA' else 'SEM_EXPEDIENTE'
+
+
+def calcular_dias_uteis_mes(ano, mes):
+    """Dias letivos do mês: desconta fins de semana, feriados, recesso e provas finais."""
+    total = calendar.monthrange(ano, mes)[1]
+    return total - len(observacoes_do_mes(ano, mes))
+
+
+def preencher_dias_retroativos(bolsista_id, data_referencia):
+    ano, mes = data_referencia.year, data_referencia.month
+    ontem = data_referencia - timedelta(days=1)
+
+    ultimo = ontem.day if ontem.month == mes else 0
+    dias_passados = [date(ano, mes, d) for d in range(1, ultimo + 1)]
+    if not dias_passados:
+        return
+
+    dias_especiais = observacoes_do_mes(ano, mes)
+
+    existentes = set(
+        Frequencia.objects.filter(bolsista_id=bolsista_id, data__in=dias_passados)
+        .values_list('data', flat=True)
+    )
+    novos = []
+    for dia in dias_passados:
+        if dia in existentes:
+            continue
+        obs = dias_especiais.get(dia)
+        novos.append(Frequencia(
+            bolsista_id=bolsista_id,
+            data=dia,
+            status='' if obs else 'FALTA',
+            observacao=obs,
+        ))
+    Frequencia.objects.bulk_create(novos)
+
+    for obs in set(dias_especiais.values()):
+        datas = [d for d in dias_passados if dias_especiais.get(d) == obs]
+        if not datas:
+            continue
+        Frequencia.objects.filter(
+            Q(observacao__isnull=True)
+            | Q(observacao='')
+            | Q(observacao__startswith='Ausência')
+            | Q(observacao='Fim de Semana'),
+            bolsista_id=bolsista_id,
+            data__in=datas,
+            hora_entrada__isnull=True,
+            status__in=['FALTA', 'Falta', 'Concluida'],
+        ).update(status='', observacao=obs)

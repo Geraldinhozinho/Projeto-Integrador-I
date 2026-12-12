@@ -123,9 +123,14 @@
                     <td>{{ freq.data|date:"d/m/Y" }}</td>
                     <td>{{ freq.hora_entrada|time:"H:i"|default:"--:--" }}</td>
                     <td>{{ freq.hora_saida|time:"H:i"|default:"--:--" }}</td>
-                    <td><span class="etiqueta-status etiqueta-{{ freq.status|lower }}">{{ freq.get_status_display }}</span></td>
+                    {% if freq.status %}
+                        <td><span class="etiqueta-status etiqueta-{{ freq.status|lower }}">{{ freq.get_status_display }}</span></td>
+                    {% else %}
+                        <td>-</td>
+                    {% endif %}
                     <td>
-                        {% if freq.observacao %}<span class="etiqueta-observacao">{{ freq.observacao|truncatechars:30|default:"-" }}</span>
+                        {% if freq.observacao %}
+                            <span class="etiqueta-observacao">{{ freq.get_observacao_display|truncatechars:30 }}</span>
                         {% else %}-{% endif %}
                     </td>
                     <td class="documento">
