@@ -618,7 +618,7 @@ class RelatorioFrequenciaView(LoginNecessarioMixin, View):
 
 class MinhasTarefasView(LoginNecessarioMixin, ListView):
     model = TarefaBolsista
-    template_name = 'operacional/tarefa.html'
+    template_name = 'operacional/minhas_tarefas.html'
     context_object_name = 'tarefas'
     
     def get_queryset(self):

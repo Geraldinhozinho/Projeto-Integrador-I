@@ -1,0 +1,93 @@
+
+{% extends 'base.html' %}
+{% load static %}
+{% block main %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tarefa</title>
+    <link rel="stylesheet" href="{% static 'operacional/css/minhas_tarefas.css' %}">
+</head>
+<div class="minhas_tarefas-page">
+
+    <div class="minhas_tarefas-breadcrumb">
+        Início > Minhas Tarefas
+    </div>
+
+    <div class="agenda-header">
+        <div>
+            <h1>Minhas Tarefas</h1>
+            <p>Visualize suas tarefas mensais</p>
+        </div>
+        <div class='conj-button'>
+            <button type="button" class="btn-minha_agenda">
+                <img src="{% static 'img/calendar_dark.svg' %}" alt="" class="icone">
+                Minha agenda
+            </button>
+    
+            <button type="button" class="btn-adicionar">
+                <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+                Adicionar Tarefa
+            </button>
+        </div>
+    </div>
+
+    <div class="minhas_tarefas-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="responsaveis" role="tab">
+            Responsáveis
+        </button>
+        <button type="button" class="tab-btn" data-tab="participantes" role="tab">
+            Participantes
+        </button>
+    </div>
+    <div class="buscar">
+        <img src="{% static 'img/search_dark.svg' %}" alt="Pesquisar" class="icone">
+        <input type="text" name="busca" placeholder="Buscar tarefa">
+    </div>
+
+
+    <div class="minhas-taferas-tabela-container">
+        <table class="minhas-taferas-tabela-frequencia">
+            <thead>
+                <tr>
+                    <th>Projeto</th>
+                    <th>Título</th>
+                    <th>Atribuído por</th>
+                    <th>Status da tarefa</th>
+                    <th>Ações</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    
+
+
+<script>
+    const botoes = document.querySelectorAll('.tab-btn');
+    const paineis = document.querySelectorAll('.tab-panel');
+
+    botoes.forEach(botao => {
+        botao.addEventListener('click', () => {
+            botoes.forEach(b => b.classList.remove('active'));
+            paineis.forEach(p => p.classList.remove('active'));
+
+            botao.classList.add('active');
+            document.getElementById('tab-' + botao.dataset.tab).classList.add('active');
+        });
+    });
+</script>
+
+{% endblock %}
