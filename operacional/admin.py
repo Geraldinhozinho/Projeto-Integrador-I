@@ -15,6 +15,7 @@ from .models import (
     Frequencia,
     Justificativa,
     Historico,
+    CalendarioAcademico,
 )
 
 
@@ -343,3 +344,9 @@ class HistoricoAdmin(admin.ModelAdmin):
     @admin.display(description='Alteração')
     def alteracao_resumida(self, obj):
         return obj.alteracao[:70]
+
+@admin.register(CalendarioAcademico)
+class CalendarioAcademicoAdmin(admin.ModelAdmin):
+    list_display = ('descricao', 'tipo', 'data_inicio', 'data_fim')
+    list_filter = ('tipo',)
+    date_hierarchy = 'data_inicio'

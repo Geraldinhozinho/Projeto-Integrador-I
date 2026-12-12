@@ -223,13 +223,20 @@ class Frequencia(models.Model):
         ('PENDENTE', 'Pendente'),
         ('EM_ABERTO', 'Em Aberto'),
         ('CONCLUIDA', 'Concluída'),
-        ('ASSINADA', 'Assinada')
+        ('ASSINADA', 'Assinada'),
+        ('FALTA', 'Falta'),
+        ('JUSTIFICADA', 'Justificada'),
+        ('FIM_DE_SEMANA', 'Fim de Semana'),
     ]
-    
+
     OBSERVACAO_CHOICES = [
         ('JUSTIFICADA', 'Justificada'),
         ('FIM_DE_SEMANA', 'Fim de Semana'),
-        ('FERIADO', 'Feriado')
+        ('FERIADO', 'Feriado'),
+        ('RECESSO', 'Recesso'),
+        ('PROVAS_FINAIS', 'Provas Finais'),
+        ('SEM_AULA', 'Sem Aula'),
+        ('CAPACITACAO', 'Capacitação'),
     ]
 
     data = models.DateField()
@@ -594,3 +601,27 @@ class TarefaSupervisor(models.Model):
         
         return False, 'Apenas supervisores gerais podem criar tarefas para outros supervisores.'
 
+class CalendarioAcademico(models.Model):
+    """Período sem expediente do calendário acadêmico: feriado, recesso ou provas finais."""
+    class Tipo(models.TextChoices):
+        FERIADO = 'FERIADO', 'Feriado'
+        RECESSO = 'RECESSO', 'Recesso'
+        PROVAS_FINAIS = 'PROVAS_FINAIS', 'Provas Finais'
+
+    descricao = models.CharField(max_length=100, help_text="Ex: Provas Finais 2026.1")
+    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    data_inicio = models.DateField()
+    data_fim = models.DateField(help_text="Para um dia só, repita a data de início.")
+
+    class Meta:
+        verbose_name = "Evento do Calendário"
+        verbose_name_plural = "Eventos do Calendário"
+        ordering = ['data_inicio']
+
+    def clean(self):
+        super().clean()
+        if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
+            raise ValidationError({'data_fim': 'Data fim deve ser igual ou posterior à data início.'})
+
+    def __str__(self):
+        return f"{self.descricao} ({self.data_inicio:%d/%m/%Y} a {self.data_fim:%d/%m/%Y})"

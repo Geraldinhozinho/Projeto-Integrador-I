@@ -14,11 +14,18 @@
             <img src="{{ logo_path }}" class="logo" alt="Logo IFRN">
         {% endif %}
         <p class="inst">Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Norte</p>
+        {% if projetoBolsista %}
+        <p class="inst">Projeto de Extensão</p>
+        {% elif vinculoBolsista %}
         <p class="inst">Diretoria de Gestão de Atividades Estudantis</p>
         <p class="inst">Serviço Social</p>
+        {% endif %}
     </div>
-
-    <h1 class="titulo">Folha de frequência do Programa de Apoio à Formação Estudantil</h1>
+    {% if vinculoBolsista %}
+    <h1 class="titulo">Folha de frequência do programa {{ vinculoBolsista.titulo }}</h1>
+    {% elif projetoBolsista %}
+    <h1 class="titulo">Folha de frequência do projeto {{ projetoBolsista.nome }}</h1>
+    {% endif %}
 
     <!-- IDENTIFICAÇÃO -->
     <table class="ident">
@@ -69,7 +76,7 @@
                         {% if linha.saida %}{{ linha.saida|time:"H" }}h {{ linha.saida|time:"i" }}min{% else %}h &nbsp;&nbsp;&nbsp; min{% endif %}
                     </td>
                     <td class="c">{% if linha.entrada %}{{ bolsista.nome }}{% endif %}</td>
-                    <td>{{ linha.observacao }}</td>
+                    <td class="c">{{ linha.observacao }}</td>
                 {% endif %}
             </tr>
             {% endfor %}
@@ -83,6 +90,7 @@
 
     <!-- ASSINATURA DO SUPERVISOR -->
     <div class="assinatura">
+        {{supervisor_nome}}
         <div class="linha-assinatura"></div>
         <p>Assinatura do Supervisor</p>
     </div>
