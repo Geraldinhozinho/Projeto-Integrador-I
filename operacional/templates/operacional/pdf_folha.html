@@ -1,0 +1,91 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Folha de Frequência - {{ bolsista.nome }}</title>
+    <link rel="stylesheet" href="{% static 'operacional/css/pdf_folha.css' %}">
+</head>
+<body>
+
+    <!-- CABEÇALHO INSTITUCIONAL -->
+    <div class="box-topo">
+        {% if logo_path %}
+            <img src="{{ logo_path }}" class="logo" alt="Logo IFRN">
+        {% endif %}
+        <p class="inst">Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Norte</p>
+        <p class="inst">Diretoria de Gestão de Atividades Estudantis</p>
+        <p class="inst">Serviço Social</p>
+    </div>
+
+    <h1 class="titulo">Folha de frequência do Programa de Apoio à Formação Estudantil</h1>
+
+    <!-- IDENTIFICAÇÃO -->
+    <table class="ident">
+        <tr>
+            <td class="campo" style="width: 68%;">
+                <span class="rotulo">Bolsista</span><br>
+                <span class="valor">{{ bolsista.nome }}</span>
+            </td>
+            <td class="campo" rowspan="2" style="width: 32%;">
+                <span class="rotulo">Período</span><br>
+                <span class="valor">{{ nome_mes }} de {{ ano }}</span>
+            </td>
+        </tr>
+        <tr>
+            <td class="campo">
+                <span class="rotulo">Supervisor</span><br>
+                <span class="valor">{{ supervisor_nome }}</span>
+            </td>
+        </tr>
+    </table>
+
+    <!-- TABELA DE FREQUÊNCIA -->
+    <table class="freq">
+        <thead>
+            <tr>
+                <th style="width: 7%;">Dia</th>
+                <th style="width: 15%;">Entrada</th>
+                <th style="width: 15%;">Saída</th>
+                <th style="width: 38%;">Assinatura do Bolsista</th>
+                <th style="width: 25%;">Observação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for linha in linhas %}
+            <tr>
+                <td class="c">{{ linha.dia }}</td>
+                {% if linha.rotulo %}
+                    {# fim de semana, recesso, provas finais... #}
+                    <td class="c hm">h &nbsp;&nbsp;&nbsp; min</td>
+                    <td class="c hm">h &nbsp;&nbsp;&nbsp; min</td>
+                    <td class="c rotulo-dia">{{ linha.rotulo }}</td>
+                    <td>{{ linha.observacao }}</td>
+                {% else %}
+                    <td class="c hm">
+                        {% if linha.entrada %}{{ linha.entrada|time:"H" }}h {{ linha.entrada|time:"i" }}min{% else %}h &nbsp;&nbsp;&nbsp; min{% endif %}
+                    </td>
+                    <td class="c hm">
+                        {% if linha.saida %}{{ linha.saida|time:"H" }}h {{ linha.saida|time:"i" }}min{% else %}h &nbsp;&nbsp;&nbsp; min{% endif %}
+                    </td>
+                    <td class="c">{% if linha.entrada %}{{ bolsista.nome }}{% endif %}</td>
+                    <td>{{ linha.observacao }}</td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p class="nota">
+        * Quando o aluno estiver sob atestado médico o mesmo deve ser entregue no final do mês,
+        anexado à ficha de frequência devidamente assinada pelo coordenador e bolsista.
+    </p>
+
+    <!-- ASSINATURA DO SUPERVISOR -->
+    <div class="assinatura">
+        <div class="linha-assinatura"></div>
+        <p>Assinatura do Supervisor</p>
+    </div>
+
+</body>
+</html>

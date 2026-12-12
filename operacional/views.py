@@ -1,16 +1,23 @@
 from django.urls import reverse_lazy
+from django.template.loader import render_to_string
 from django.views.generic import RedirectView, TemplateView, ListView, DetailView, View
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.db.models import Max
 from django.contrib import messages
 from django.views.decorators.http import require_POST
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.http import HttpResponse
 import json
 import calendar
 from datetime import date, datetime, timedelta
 from collections import defaultdict
+from io import BytesIO
+from xhtml2pdf import pisa
+from pathlib import Path
 
 from .models import (
     Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, 
@@ -113,8 +120,8 @@ def preencher_dias_retroativos(bolsista_id, data_referencia):
     
     for dia in dias_do_mes_passados:
         if dia not in registros_existentes:
-            status_dia = 'FALTA' if dia.weekday() < 5 else 'FIM_DE_SEMANA'
-            obs_dia = 'Ausência não registrada (gerado automaticamente)' if status_dia == 'FALTA' else 'Fim de Semana'
+            status_dia = 'Falta' if dia.weekday() < 5 else 'Concluida'
+            obs_dia = 'Ausência não registrada (gerado automaticamente)' if status_dia == 'Falta' else 'Fim de Semana'
                 
             Frequencia.objects.create(
                 bolsista_id=bolsista_id,
@@ -148,7 +155,7 @@ class FrequenciaView(LoginNecessarioMixin, View):
         ).order_by('-data', '-hora_entrada')
         
         ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
-        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='Em aberto').first()
         dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
         bolsista = get_object_or_404(Bolsista, id=usuario_id)
 
@@ -204,7 +211,7 @@ class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
         
         ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
         
-        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='Em Aberto').first()
         
         justificativas_do_mes = Justificativa.objects.filter(
             bolsista=bolsista,
@@ -674,5 +681,99 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
         context.update({'dias': dias, 'mes_nome': MESES[mes], 'ano': ano})
         return context
 
-class projeto(TemplateView):
-    template_name = "operacional/projeto.html"
+
+
+def link_callback(uri, rel):
+    """Resolve /static/... para o caminho real no disco."""
+    if uri.startswith(settings.STATIC_URL):
+        caminho = finders.find(uri.replace(settings.STATIC_URL, '', 1))
+        if caminho:
+            return caminho
+    return uri
+
+
+def gerar_pdf_frequencia(request, bolsista_id, mes, ano):
+    bolsista = get_object_or_404(Bolsista, pk=bolsista_id)
+
+    freqs = Frequencia.objects.filter(
+        bolsista=bolsista, data__year=ano, data__month=mes
+    ).select_related('bolsa', 'projeto')
+
+    # O bolsista pode ter frequência de bolsa E de projeto: escolhe a origem
+    if request.GET.get('bolsa'):
+        freqs = freqs.filter(bolsa_id=request.GET['bolsa'])
+    elif request.GET.get('projeto'):
+        freqs = freqs.filter(projeto_id=request.GET['projeto'])
+
+    primeira = freqs.first()
+    projeto = None
+    if primeira:
+        projeto = primeira.projeto
+        freqs = freqs.filter(bolsa=primeira.bolsa, projeto=primeira.projeto)
+
+    # Supervisor(es): responsáveis do projeto ou supervisores do setor
+    if projeto:
+        supervisores = projeto.responsaveis.filter(ativo=True)
+    elif bolsista.setor_id:
+        supervisores = Supervisor.objects.filter(setor=bolsista.setor, ativo=True)
+    else:
+        supervisores = Supervisor.objects.none()
+    supervisor_nome = ', '.join(s.nome for s in supervisores)
+
+    por_dia = {f.data.day: f for f in freqs}
+
+    linhas = []
+    _, total_dias = calendar.monthrange(ano, mes)
+    for dia in range(1, total_dias + 1):
+        registro = por_dia.get(dia)
+        entrada = registro.hora_entrada if registro else None
+        saida = registro.hora_saida if registro else None
+        obs = registro.observacao if registro else None
+        weekday = calendar.weekday(ano, mes, dia)  # 5 = sábado, 6 = domingo
+
+        rotulo = ''
+        if not entrada:
+            if obs == 'FERIADO':
+                rotulo = 'FERIADO'
+            elif weekday == 6:
+                rotulo = 'DOMINGO'
+            elif weekday == 5:
+                rotulo = 'SÁBADO'
+            elif obs == 'FIM_DE_SEMANA':
+                rotulo = 'FIM DE SEMANA'
+
+        linhas.append({
+            'dia': dia,
+            'rotulo': rotulo,
+            'entrada': entrada,
+            'saida': saida,
+            'observacao': registro.get_observacao_display() if obs == 'JUSTIFICADA' else '',
+        })
+
+    css = Path(finders.find('operacional/css/pdf_folha.css')).read_text(encoding='utf-8')
+    logo = finders.find('operacional/img/logo_ifrn.png')  # ajuste para o caminho da sua logo
+
+    context = {
+        'css': css,
+        'logo_path': logo,
+        'bolsista': bolsista,
+        'supervisor_nome': supervisor_nome,
+        'nome_mes': MESES[mes],
+        'ano': ano,
+        'linhas': linhas,
+    }
+
+    html_string = render_to_string('operacional/pdf_folha.html', context)
+
+    resultado = BytesIO()
+    pdf = pisa.pisaDocument(
+        BytesIO(html_string.encode('UTF-8')), resultado, link_callback=link_callback
+    )
+
+    if not pdf.err:
+        response = HttpResponse(resultado.getvalue(), content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="Frequencia_{mes}_{ano}.pdf"'
+        return response
+
+    return HttpResponse('Erro ao gerar PDF', status=500)
+
