@@ -1,13 +1,19 @@
 
 {% extends 'base.html' %}
 {% load static %}
+
+{% block title %}
+    Minhas Tarefas
+{% endblock %}
+
+{% block css_personalizado %}
+        <link rel="stylesheet" href="{% static 'operacional/css/minhas_tarefas.css' %}">
+
+{% endblock %}
+
+
 {% block main %}
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>tarefa</title>
-    <link rel="stylesheet" href="{% static 'operacional/css/minhas_tarefas.css' %}">
-</head>
+ 
 <div class="minhas_tarefas-page">
 
     <div class="minhas_tarefas-breadcrumb">
@@ -26,18 +32,20 @@
             </button>
     
             <button type="button" class="btn-adicionar">
-                <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
-                Adicionar Tarefa
+                <a href="{% url 'operacional:adicionar-minhas_tarefas' %}" >
+                    <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+                    Adicionar Tarefa
+                </a>
             </button>
         </div>
     </div>
 
     <div class="minhas_tarefas-tabs" role="tablist">
         <button type="button" class="tab-btn active" data-tab="responsaveis" role="tab">
-            Responsáveis
+            Tarefas
         </button>
         <button type="button" class="tab-btn" data-tab="participantes" role="tab">
-            Participantes
+            Projetos
         </button>
     </div>
     <div class="buscar">

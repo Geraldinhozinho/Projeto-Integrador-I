@@ -1,0 +1,38 @@
+
+
+
+
+.add_tarefas-page {
+    width: 100%;
+    padding: 10px 15px 25px;
+    box-sizing: border-box;
+    color: #252525;
+}
+
+
+/* breadcrumb */
+
+.minhas_tarefas-breadcrumb {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 20px;
+}
+
+/* Cabeçalho */
+
+.agenda-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.agenda-header h1 {
+    font-size: 25px;
+    font-weight: 700;
+    margin: 0 0 3px;
+    color: #171923;
+}
+
+ 

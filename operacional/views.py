@@ -2,7 +2,7 @@ import holidays
 from django.db.models import Max, Q
 from django.urls import reverse_lazy
 from django.template.loader import render_to_string
-from django.views.generic import RedirectView, TemplateView, ListView, DetailView, View
+from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
@@ -664,6 +664,9 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
         if usuario_id:
             return TarefaBolsista.objects.filter(bolsista_id=usuario_id).order_by('-data_limite')
         return TarefaBolsista.objects.none()
+
+class AdicionarTarefasView(TemplateView):
+    template_name = 'operacional/adicionar_tarefa.html'    
 
 class MinhaAgendaView(LoginNecessarioMixin, ListView):
     model = AgendaBolsista

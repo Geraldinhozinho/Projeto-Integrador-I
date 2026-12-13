@@ -5,7 +5,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ClockIF</title>
+    <title>
+        {% block title %}
+            ClockIF
+        {% endblock %}
+    </title>
     <link rel="icon" type="image/svg" href="{% static 'img/Logo_clockIF.png' %}">
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
@@ -144,10 +148,12 @@
                     {% endblock %}
                 </main>
                 <footer>
-                    <div class="footer-item"></div>
-                    <div class="footer-item"></div>
-                    <div class="footer-item"></div>
-                    <div class="footer-item"></div>
+                    <div class="footer-item">
+                        <a href="#">
+                            <img src="{% static 'img/bug_dark.svg' %}" alt="">
+                            <p>Reportar erro</p>
+                        </a>
+                    </div>
                 </footer>
             </div>
         </div>

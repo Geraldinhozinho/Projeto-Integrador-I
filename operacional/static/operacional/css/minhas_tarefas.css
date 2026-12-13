@@ -46,6 +46,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
+    justify-content: center;
     background-color: #18b536;
     color: #fff;
     border: none;
@@ -58,6 +59,16 @@
 
 .btn-adicionar:hover {
     background-color: #13952c;
+}
+
+.btn-adicionar a{
+    display: flex;
+    text-decoration: none;
+    border: none;
+    color: var(--white);
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
 }
 
 .btn-adicionar .icone {
