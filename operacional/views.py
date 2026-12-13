@@ -20,12 +20,13 @@ from collections import defaultdict
 from io import BytesIO
 from xhtml2pdf import pisa
 from pathlib import Path
+from django.db.models import Count
 
 from .models import (
     Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, 
     Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa
 )
-from .forms import JustificativaForm, JustificativaAcaoForm
+from .forms import JustificativaForm, JustificativaAcaoForm, NovaTarefaForm
 
 try:
     from .utils.qrcode_service import gerar_token_qr, validar_token_qr, gerar_imagem_qr
@@ -654,19 +655,89 @@ class RelatorioFrequenciaView(LoginNecessarioMixin, View):
         })
 
 
+
+
 class MinhasTarefasView(LoginNecessarioMixin, ListView):
     model = TarefaBolsista
     template_name = 'operacional/minhas_tarefas.html'
-    context_object_name = 'tarefas'
-    
+    context_object_name = 'projetos'
+
     def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
+
         if usuario_id:
-            return TarefaBolsista.objects.filter(bolsista_id=usuario_id).order_by('-data_limite')
+            return TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                projeto__isnull=False
+            ).values(
+                'projeto__id',
+                'projeto__nome',
+                'projeto__categoria__nome',
+                'projeto__status_do_projeto'
+            ).annotate(
+                quantidade_tarefas=Count('id', distinct=True)
+            ).order_by('projeto__nome')
+
         return TarefaBolsista.objects.none()
 
-class AdicionarTarefasView(TemplateView):
-    template_name = 'operacional/adicionar_tarefa.html'    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        usuario_id = self.request.session.get('usuario_id')
+
+        if usuario_id:
+            context['bolsas'] = Bolsa.objects.filter(
+                tarefas__bolsista_id=usuario_id,
+                tarefas__projeto__isnull=True
+            ).annotate(
+                quantidade_tarefas=Count('tarefas', distinct=True)
+            ).prefetch_related(
+                'setores'
+            ).order_by('titulo')
+
+        else:
+            context['bolsas'] = Bolsa.objects.none()
+
+        return context
+
+
+class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
+    model = TarefaBolsista
+    template_name = 'operacional/detalhes_minhas_tarefas.html'
+    context_object_name = 'tarefas'
+
+    def get_queryset(self):
+        usuario_id = self.request.session.get('usuario_id')
+        projeto_id = self.kwargs.get('projeto_id')
+
+        if usuario_id and projeto_id:
+            return TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                projeto_id=projeto_id
+            ).select_related(
+                'projeto',
+                'criado_por_bolsista'
+            ).prefetch_related(
+                'supervisores'
+            ).order_by('-data_criacao')
+    
+
+        return TarefaBolsista.objects.none()
+
+class AdicionarTarefasView(CreateView):
+    model = TarefaBolsista
+    form_class = NovaTarefaForm
+    template_name = 'operacional/adicionar_tarefa.html'
+    success_url = reverse_lazy('operacional:minhas_tarefas')
+    
+    def form_valid(self, form):
+        bolsista = Bolsista.objects.get(
+            matricula=self.request.user.username
+        )
+
+        form.instance.bolsista = bolsista
+
+        return super().form_valid(form)
 
 class MinhaAgendaView(LoginNecessarioMixin, ListView):
     model = AgendaBolsista

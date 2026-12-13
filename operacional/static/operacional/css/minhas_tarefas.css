@@ -252,5 +252,73 @@
 
 
 
+/* Status */
+
+.status-em-andamento {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--yellow);
+    border: 1px solid var(--yellow-2);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+}
+
+.status-concluido {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--green-4);
+    border: 1px solid var(--green);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+}
+
+.status-cancelado {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--red-3);
+    border: 1px solid var(--red);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+}
 
 
+.detalhar{
+    color: var(--black-3);
+    padding: 3px 10px;
+    border: var(--borda-grey);
+    background-color: var(--white-3);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 9px;
+    
+}
+
+
+.detalhar:hover{
+    background-color: var(--white-4);
+}
+
+.quantidade_div{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.quantidade{
+    color: var(--black-3);
+    padding: 3px 10px;
+    border: var(--borda-grey);
+    background-color: var(--white-3);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 9px;
+    width: 30%;
+    
+    
+}

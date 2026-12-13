@@ -32,7 +32,7 @@
             </button>
     
             <button type="button" class="btn-adicionar">
-                <a href="{% url 'operacional:adicionar-minhas_tarefas' %}" >
+                <a href="{% url 'operacional:adicionar-minhas_tarefas'  %}" >
                     <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
                     Adicionar Tarefa
                 </a>
@@ -59,23 +59,48 @@
             <thead>
                 <tr>
                     <th>Projeto</th>
-                    <th>Título</th>
-                    <th>Atribuído por</th>
-                    <th>Status da tarefa</th>
-                    <th>Ações</th>
+                    <th>Setor</th>
+                    <th>Tarefas</th>
+                    <th>Status do projeto</th>
                     <th>Ações</th>
                 </tr>
             </thead>
 
             <tbody>
-                <tr>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                </tr>
+                {% for projeto in projetos %}
+                    <tr>
+                        <td>
+                            {{ projeto.projeto__nome }}
+                        </td>
+
+                        <td>
+                            {{ projeto.projeto__categoria__nome }}
+                        </td>
+
+                        <td >
+                            <div class='quantidade_div'><p class="quantidade" >{{ projeto.quantidade_tarefas }}</p></div>
+                        </td>
+
+                        <td style="display: flex; justify-content: center; align-items: center;">
+                            {% if projeto.projeto__status_do_projeto == 'EM_ANDAMENTO' %}
+                                <p class="status-em-andamento">Em andamento</p>
+                            {% elif projeto.projeto__status_do_projeto == 'CONCLUIDO' %}
+                                <p class="status-concluido">Concluído</p>
+                            {% elif projeto.projeto__status_do_projeto == 'CANCELADO' %}
+                                <p class="status-cancelado">Cancelado</p>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a  class="detalhar" href="{% url 'operacional:detalhes_minhas_tarefas' projeto.projeto__id %}">Detalhar</a>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="5">Nenhum projeto com tarefas cadastrado.</td>
+                    </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>

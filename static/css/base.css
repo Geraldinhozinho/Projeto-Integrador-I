@@ -332,6 +332,7 @@ footer {
     --grey: #999999;
     --grey-2: #595959;
     --grey-3: #D8D8D8;
+    --grey-4: #D9D9D9;
     --red: #c20a0a;
     --red-2: #F18282;
     --red-3: #FF9999;
@@ -348,6 +349,8 @@ footer {
     --green-5: #7DE88D;
     --orange: #f39c12;
     --orange-2: #FFC107;
+    --yellow: #FFFFCC;
+    --yellow-2: #E3DC02;
 
     --borda: 1px solid rgba(255, 255, 255, 0.4);
     --borda-2: 1px solid rgba(255, 255, 255);

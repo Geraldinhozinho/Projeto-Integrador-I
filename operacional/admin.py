@@ -16,6 +16,7 @@ from .models import (
     Justificativa,
     Historico,
     CalendarioAcademico,
+    TarefaBolsista,
 )
 
 
@@ -161,6 +162,7 @@ class ProjetoAdmin(admin.ModelAdmin):
         'carga_horaria_semanal',
         'data_inicio',
         'data_fim',
+        'status_do_projeto',
     )
     list_filter = ('categoria', 'data_inicio', 'data_fim')
     search_fields = (
@@ -197,7 +199,25 @@ class ParticipacaoProjetoAdmin(admin.ModelAdmin):
     list_select_related = ('projeto', 'bolsista')
     ordering = ('-data_inicio',)
 
-
+@admin.register(TarefaBolsista)
+class TarefaBolsistaAdmin(admin.ModelAdmin):
+    list_display = (
+        'id',
+        'titulo',
+        'descricao',
+        'data_criacao',
+        'data_limite',
+        'bolsista',
+        'status',
+    )
+    list_filter = ('status', 'data_criacao', 'data_limite')
+    search_fields = (
+        'titulo',
+        'descricao',
+        'bolsista__nome',
+    )
+    list_select_related = ('bolsista',)
+    ordering = ('-data_criacao',)    
 
 @admin.register(AgendaBolsista)
 class AgendaBolsistaAdmin(admin.ModelAdmin):

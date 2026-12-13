@@ -15,17 +15,121 @@
 <div class="add_tarefas-page">
 
     <div class="minhas_tarefas-breadcrumb">
-        Início > Minhas Tarefas > Adicionar Tarefas
+        Início > Minhas Tarefas > Nova Tarefa
     </div>
 
     <div class="agenda-header">
         <div>
-            <h1>Minhas Tarefas</h1>
+            <h1>Nova Tarefa</h1>
         </div>
     </div>
 
 
-    <h1>Formulário aqui</h1>
+    <form method="POST">
+        <div class="form-container-h1">
+            <h1>Informações básicas</h1>
+        </div>
+        <div class="form-container">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.titulo.label_tag }}
+                    </div>
+                    {{ form.titulo }}
+                    {% if form.titulo.errors %}
+                        <div class="error-message">
+                            {{ form.titulo.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.projeto.label_tag }}
+                    </div>
+                    {{ form.projeto }}
+                    {% if form.projeto.errors %}
+                        <div class="error-message">
+                            {{ form.projeto.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                
+            </div>
+             
+                <div>
+                    <span style="color: red;">*</span>
+                    {{ form.descricao.label_tag }}
+                </div>
+                {{ form.descricao }}
+                {% if form.descricao.errors %}
+                    <div class="error-message">
+                        {{ form.descricao.errors }}
+                    </div>
+                {% endif %}
+            
+            <div class="form-row">
+                       
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.data_limite.label_tag }}
+                    </div>
+                    {{ form.data_limite }}
+                    {% if form.data_limite.errors %}
+                        <div class="error-message">
+                            {{ form.data_limite.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.prioridade.label_tag }}
+                    </div>
+                    {{ form.prioridade }}
+                    {% if form.prioridade.errors %}
+                        <div class="error-message">
+                            {{ form.prioridade.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.status.label_tag }}
+                    </div>
+                    {{ form.status }}
+                    {% if form.status.errors %}
+                        <div class="error-message">
+                            {{ form.status.errors }}
+                        </div>
+                    {% endif %}
+              </div>
+            </div>
+
+            {{ form.anexo.label_tag }}
+            {{ form.anexo }}
+            <p style="font-size: 12px; color: #888;">Tamanho máximo permitido: 10,0 MB. Os tipos de arquivos permitidos são: .pdf, .jpeg, .jpg, .png</p>
+            {% if form.anexo.errors %}
+                <div class="error-message">
+                    {{ form.anexo.errors }}
+                </div>
+            {% endif %}
+
+
+            <button type="submit" class="btn-primary">Adicionar Tarefa</button>
+
+
+
+
+
+
+
+        </div>
+    </form>
 </div>
 
 

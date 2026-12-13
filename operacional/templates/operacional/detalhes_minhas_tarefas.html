@@ -1,0 +1,135 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+    Minhas Tarefas
+{% endblock %}
+
+{% block css_personalizado %}
+        <link rel="stylesheet" href="{% static 'operacional/css/detalhes_minhas_tarefas.css' %}">
+
+{% endblock %}
+
+
+{% block main %}
+ 
+<div class="minhas_tarefas-page">
+
+    <div class="minhas_tarefas-breadcrumb">
+        Início > Minhas Tarefas > Detalhes
+    </div>
+
+    <div class="agenda-header">
+        <div>
+            <h1>Minhas Tarefas</h1>
+            <p>Visualize suas tarefas mensais</p>
+        </div>
+        <div class='conj-button'>
+            <button type="button" class="btn-minha_agenda">
+                <img src="{% static 'img/calendar_dark.svg' %}" alt="" class="icone">
+                Minha agenda
+            </button>
+    
+            <button type="button" class="btn-adicionar">
+                <a href="{% url 'operacional:adicionar-minhas_tarefas'  %}" >
+                    <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+                    Adicionar Tarefa
+                </a>
+            </button>
+        </div>
+    </div>
+
+    <div class="minhas_tarefas-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="responsaveis" role="tab">
+            Tarefas
+        </button>
+        <button type="button" class="tab-btn" data-tab="participantes" role="tab">
+            Projetos
+        </button>
+    </div>
+    <div class="buscar">
+        <img src="{% static 'img/search_dark.svg' %}" alt="Pesquisar" class="icone">
+        <input type="text" name="busca" placeholder="Buscar tarefa">
+    </div>
+
+
+    <div class="minhas-taferas-tabela-container">
+        <table class="minhas-taferas-tabela-frequencia">
+            <thead>
+                <tr>
+                    <th>Projeto</th>
+                    <th>Título</th>
+                    <th>Atribuído por</th>
+                    <th>Status da tarefa</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for tarefa in tarefas %}
+                    <tr>
+                        <!-- Projeto -->
+                        <td>
+                            {{ tarefa.projeto.nome }}
+                        </td>
+
+                        <!-- Título -->
+                        <td>
+                            {{ tarefa.titulo }}
+                        </td>
+
+                        <!-- Atribuído por -->
+                        <td>
+                            {% if tarefa.criado_por_bolsista %}
+                                {{tarefa.criado_por_bolsista.nome}}
+                            {% else %}
+                                {% for supervisor in tarefa.supervisores.all %}
+                                    {{ supervisor.nome }}{% if not forloop.last %}, {% endif %}
+                                {% empty %}
+                                    -
+                                {% endfor %}
+                            {% endif %}
+                        </td>
+
+                        <!-- Status -->
+                        <td>
+                            {{ tarefa.get_status_display }}
+                        </td>
+
+                        <!-- Ações -->
+                        <td>
+                            <a href="#">Detalhar</a>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            Nenhuma tarefa cadastrada.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    
+
+
+<script>
+    const botoes = document.querySelectorAll('.tab-btn');
+    const paineis = document.querySelectorAll('.tab-panel');
+
+    botoes.forEach(botao => {
+        botao.addEventListener('click', () => {
+            botoes.forEach(b => b.classList.remove('active'));
+            paineis.forEach(p => p.classList.remove('active'));
+
+            botao.classList.add('active');
+            document.getElementById('tab-' + botao.dataset.tab).classList.add('active');
+        });
+    });
+</script>
+
+{% endblock %}

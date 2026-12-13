@@ -131,6 +131,12 @@ class CategoriaProjeto(models.Model):
     
 class Projeto(models.Model):
     """Projeto de pesquisa/extensão"""
+    choices=[
+        ('EM_ANDAMENTO', 'Em andamento'),
+        ('CONCLUIDO', 'Concluído'), 
+        ('CANCELADO', 'Cancelado')
+    ]
+    
     categoria = models.ForeignKey(CategoriaProjeto, on_delete=models.PROTECT, related_name='projetos')
     descricao = models.TextField()
     numero_edital = models.CharField(max_length=50)
@@ -139,6 +145,7 @@ class Projeto(models.Model):
     carga_horaria_semanal = models.IntegerField()
     data_inicio = models.DateField()
     data_fim = models.DateField()
+    status_do_projeto = models.CharField(max_length=50, default='EM_ANDAMENTO', choices=choices)
 
     # Responsáveis pelo projeto (supervisores gerais ou comuns)
     responsaveis = models.ManyToManyField( Supervisor, related_name='projetos_responsaveis', through='VinculoSupervisorProjeto')
@@ -462,10 +469,11 @@ class TarefaBolsista(models.Model):
     data_limite = models.DateTimeField(null=True, blank=True)
     prioridade = models.CharField(max_length=10, choices=PRIORIDADE_CHOICES, default='MEDIA')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDENTE')
+    anexo = models.FileField(upload_to='tarefas_bolsista/', null=True, blank=True)
+    criado_por_bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, null=True, blank=True,related_name='tarefas_criadas')  
     
     # Quem criou a tarefa
-    supervisor = models.ForeignKey(Supervisor, on_delete=models.CASCADE, 
-        related_name='tarefas_criadas_bolsista')
+    supervisores = models.ManyToManyField(Supervisor, related_name='tarefas_criadas_bolsista', blank=True)
     
     # Para quem é a tarefa
     bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, 
@@ -474,6 +482,7 @@ class TarefaBolsista(models.Model):
     # Projeto vinculado (obrigatório se o supervisor for de projeto)
     projeto = models.ForeignKey('Projeto', on_delete=models.CASCADE, 
         null=True, blank=True, related_name='tarefas')
+
 
     def __str__(self):
         return f"{self.titulo} - {self.bolsista.nome} ({self.status})"

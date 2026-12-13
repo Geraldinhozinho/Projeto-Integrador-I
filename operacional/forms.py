@@ -1,5 +1,5 @@
 from django import forms
-from .models import Justificativa
+from .models import Justificativa, TarefaBolsista
 
 class JustificativaForm(forms.ModelForm):
     MOTIVO_CHOICES = [
@@ -79,3 +79,34 @@ class JustificativaAcaoForm(forms.Form):
         required=False,
         label='Motivo da Rejeição'
     )
+    
+class NovaTarefaForm(forms.ModelForm):
+    class Meta:
+        model = TarefaBolsista
+        fields = ['titulo', 'projeto', 'descricao', 'data_limite', 'prioridade', 'status', 'anexo']
+        labels = {
+            'titulo': 'Título',
+            'projeto': 'Projeto',
+            'descricao': 'Descrição',
+            'anexo': 'Anexo',
+            'data_criacao': 'Data de Criação',
+            'data_limite': 'Data Limite',
+            'prioridade': 'Prioridade',
+            'status': 'Status',
+        }
+        widgets = {
+                'titulo': forms.TextInput(attrs={'class': 'form-control'}),
+                'projeto': forms.Select(attrs={'class': 'form-control'}),
+                'descricao': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+                'data_limite': forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}),
+                'prioridade': forms.Select(attrs={'class': 'form-control'}),
+                'status': forms.Select(attrs={'class': 'form-control'}),
+                'anexo': forms.ClearableFileInput(attrs={'class': 'form-control-file'}),
+            }
+
+    
+    
+    
+    
+    
+    
