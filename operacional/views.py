@@ -663,6 +663,7 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
     template_name = 'operacional/minhas_tarefas.html'
     context_object_name = 'projetos'
 
+
     def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
 
@@ -719,21 +720,42 @@ class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
 
     def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
-        projeto_id = self.kwargs.get('projeto_id')
+        tipo = self.request.GET.get('tipo')
+        objeto_id = self.kwargs.get('objeto_id')
 
-        if usuario_id and projeto_id:
+        if not usuario_id or not objeto_id:
+            return TarefaBolsista.objects.none()
+
+        if tipo == 'projeto':
             return TarefaBolsista.objects.filter(
                 bolsista_id=usuario_id,
-                projeto_id=projeto_id
+                projeto_id=objeto_id,
+                bolsa__isnull=True
             ).select_related(
                 'projeto',
                 'criado_por_bolsista'
             ).prefetch_related(
                 'supervisores'
             ).order_by('-data_criacao')
-    
+
+        elif tipo == 'bolsa':
+            return TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                bolsa_id=objeto_id,
+                projeto__isnull=True
+            ).select_related(
+                'bolsa',
+                'criado_por_bolsista'
+            ).prefetch_related(
+                'supervisores'
+            ).order_by('-data_criacao')
 
         return TarefaBolsista.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['tipo'] = self.request.GET.get('tipo')
+        return context
 
 class AdicionarTarefasView(CreateView):
     model = TarefaBolsista
@@ -741,11 +763,26 @@ class AdicionarTarefasView(CreateView):
     template_name = 'operacional/adicionar_tarefa.html'
     success_url = reverse_lazy('operacional:minhas_tarefas')
     
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+
+        bolsista = Bolsista.objects.get(
+            matricula=self.request.user.username
+        )
+
+        kwargs['bolsista'] = bolsista
+
+        return kwargs
+    
     def form_valid(self, form):
         bolsista = Bolsista.objects.get(
             matricula=self.request.user.username
         )
 
+        # Bolsista que criou a tarefa
+        form.instance.criado_por_bolsista = bolsista
+
+        # Bolsista para quem a tarefa foi atribuída
         form.instance.bolsista = bolsista
 
         return super().form_valid(form)

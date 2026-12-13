@@ -31,12 +31,12 @@
                 Minha agenda
             </button>
     
-            <button type="button" class="btn-adicionar">
+            {% comment %} <button type="button" class="btn-adicionar">
                 <a href="{% url 'operacional:adicionar-minhas_tarefas'  %}" >
                     <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
                     Adicionar Tarefa 
                 </a>
-            </button>
+            </button> {% endcomment %}
         </div>
     </div>
 
@@ -93,8 +93,10 @@
                             </td>
 
                             <td>
-                                <!-- Depois adicionaremos a rota de detalhes da bolsa -->
-                                <span>—</span>
+                                <a class="detalhar"
+                                    href="{% url 'operacional:detalhes_minhas_tarefas' bolsa.bolsa__id %}?tipo=bolsa">
+                                        Detalhar
+                                </a>
                             </td>
                         </tr>
 
@@ -149,9 +151,9 @@
 
                             <td>
                                 <a class="detalhar"
-                                href="{% url 'operacional:detalhes_minhas_tarefas' projeto.projeto__id %}">
-                                    Detalhar
-                                </a>
+                                    href="{% url 'operacional:detalhes_minhas_tarefas' projeto.projeto__id %}?tipo=projeto">
+                                        Detalhar
+                                    </a>
                             </td>
                         </tr>
 

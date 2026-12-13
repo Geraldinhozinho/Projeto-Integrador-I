@@ -34,16 +34,18 @@
             <button type="button" class="btn-adicionar">
                 <a href="{% url 'operacional:adicionar-minhas_tarefas'  %}" >
                     <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
-                    Adicionar Tarefa
+                    Adicionar Tarefa ao projeto
                 </a>
             </button>
         </div>
     </div>
 
     <div class="minhas_tarefas-tabs">
-        <P class="tab-btn active"  >
-            Tarefas de projetos
-        </P>
+        {% if tipo == 'projeto' %}
+            <p class="tab-btn active">Tarefas de projetos</p>
+        {% elif tipo == 'bolsa' %}
+            <p class="tab-btn active">Tarefas de bolsa</p>
+        {% endif %}
     </div>
     <div class="buscar">
         <img src="{% static 'img/search_dark.svg' %}" alt="Pesquisar" class="icone">
@@ -55,7 +57,12 @@
         <table class="minhas-taferas-tabela-frequencia">
             <thead>
                 <tr>
-                    <th>Projeto</th>
+                    {% if tipo == 'projeto' %}
+                        <th>Projeto</th>
+                    {% else %}
+                        <th>Bolsa</th>
+                    {% endif %}
+
                     <th>Título</th>
                     <th>Atribuído por</th>
                     <th>Status da tarefa</th>
@@ -66,20 +73,19 @@
             <tbody>
                 {% for tarefa in tarefas %}
                     <tr>
-                        <!-- Projeto -->
                         <td>
-                            {{ tarefa.projeto.nome }}
+                            {% if tipo == 'projeto' %}
+                                {{ tarefa.projeto.nome }}
+                            {% else %}
+                                {{ tarefa.bolsa.titulo }}
+                            {% endif %}
                         </td>
 
-                        <!-- Título -->
-                        <td>
-                            {{ tarefa.titulo }}
-                        </td>
+                        <td>{{ tarefa.titulo }}</td>
 
-                        <!-- Atribuído por -->
                         <td>
                             {% if tarefa.criado_por_bolsista %}
-                                {{tarefa.criado_por_bolsista.nome}}
+                                {{ tarefa.criado_por_bolsista.nome }}
                             {% else %}
                                 {% for supervisor in tarefa.supervisores.all %}
                                     {{ supervisor.nome }}{% if not forloop.last %}, {% endif %}
@@ -89,30 +95,17 @@
                             {% endif %}
                         </td>
 
-                        <!-- Status -->
-                        <td class="quantidade_div" >
-                            {% if tarefa.status == 'PENDENTE' %}
-                                <p class="status-pendente">Pendente</p>
-                            {% elif tarefa.status == 'EM_ANDAMENTO' %}
-                                <p class="status-em-andamento">Em andamento</p>
-                            {% elif tarefa.status == 'CONCLUIDA' %}
-                                <p class="status-concluida">Concluída</p>
-                            {% elif tarefa.status == 'CANCELADA' %}
-                                <p class="status-cancelada">Cancelada</p>
-                            {% endif %}
+                        <td>
+                            {{ tarefa.get_status_display }}
                         </td>
 
-                        <!-- Ações -->
                         <td>
                             <a class="detalhar" href="#">Detalhar</a>
                         </td>
                     </tr>
-
                 {% empty %}
                     <tr>
-                        <td colspan="5">
-                            Nenhuma tarefa cadastrada.
-                        </td>
+                        <td colspan="5">Nenhuma tarefa cadastrada.</td>
                     </tr>
                 {% endfor %}
             </tbody>
