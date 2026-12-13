@@ -461,6 +461,7 @@ class TarefaBolsista(models.Model):
         ('PENDENTE', 'Pendente'),
         ('EM_ANDAMENTO', 'Em andamento'),
         ('CONCLUIDA', 'Concluída'),
+        ('CANCELADA', 'Cancelada')
     ]
     
     titulo = models.CharField(max_length=150)
@@ -468,7 +469,7 @@ class TarefaBolsista(models.Model):
     data_criacao = models.DateTimeField(auto_now_add=True)
     data_limite = models.DateTimeField(null=True, blank=True)
     prioridade = models.CharField(max_length=10, choices=PRIORIDADE_CHOICES, default='MEDIA')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDENTE')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='EM_ANDAMENTO')
     anexo = models.FileField(upload_to='tarefas_bolsista/', null=True, blank=True)
     criado_por_bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, null=True, blank=True,related_name='tarefas_criadas')  
     
@@ -483,6 +484,7 @@ class TarefaBolsista(models.Model):
     projeto = models.ForeignKey('Projeto', on_delete=models.CASCADE, 
         null=True, blank=True, related_name='tarefas')
 
+    bolsa = models.ForeignKey('Bolsa', on_delete=models.CASCADE, null=True, blank=True, related_name='tarefas')
 
     def __str__(self):
         return f"{self.titulo} - {self.bolsista.nome} ({self.status})"

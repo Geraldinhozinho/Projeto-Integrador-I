@@ -34,75 +34,135 @@
             <button type="button" class="btn-adicionar">
                 <a href="{% url 'operacional:adicionar-minhas_tarefas'  %}" >
                     <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
-                    Adicionar Tarefa
+                    Adicionar Tarefa 
                 </a>
             </button>
         </div>
     </div>
 
     <div class="minhas_tarefas-tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="responsaveis" role="tab">
-            Tarefas
+        <button type="button" class="tab-btn active" data-tab="bolsa" role="tab">
+            Bolsa
         </button>
-        <button type="button" class="tab-btn" data-tab="participantes" role="tab">
+
+        <button type="button" class="tab-btn" data-tab="projetos" role="tab">
             Projetos
         </button>
     </div>
     <div class="buscar">
         <img src="{% static 'img/search_dark.svg' %}" alt="Pesquisar" class="icone">
-        <input type="text" name="busca" placeholder="Buscar tarefa">
+        <input type="text" id="buscar-tarefa" name="busca" placeholder="Buscar tarefa">
     </div>
 
 
     <div class="minhas-taferas-tabela-container">
-        <table class="minhas-taferas-tabela-frequencia">
-            <thead>
-                <tr>
-                    <th>Projeto</th>
-                    <th>Setor</th>
-                    <th>Tarefas</th>
-                    <th>Status do projeto</th>
-                    <th>Ações</th>
-                </tr>
-            </thead>
 
-            <tbody>
-                {% for projeto in projetos %}
+        <!-- ABA BOLSA -->
+        <div class="tab-panel active" id="tab-bolsa">
+
+            <table class="minhas-taferas-tabela-frequencia">
+                <thead>
                     <tr>
-                        <td>
-                            {{ projeto.projeto__nome }}
-                        </td>
-
-                        <td>
-                            {{ projeto.projeto__categoria__nome }}
-                        </td>
-
-                        <td >
-                            <div class='quantidade_div'><p class="quantidade" >{{ projeto.quantidade_tarefas }}</p></div>
-                        </td>
-
-                        <td style="display: flex; justify-content: center; align-items: center;">
-                            {% if projeto.projeto__status_do_projeto == 'EM_ANDAMENTO' %}
-                                <p class="status-em-andamento">Em andamento</p>
-                            {% elif projeto.projeto__status_do_projeto == 'CONCLUIDO' %}
-                                <p class="status-concluido">Concluído</p>
-                            {% elif projeto.projeto__status_do_projeto == 'CANCELADO' %}
-                                <p class="status-cancelado">Cancelado</p>
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            <a  class="detalhar" href="{% url 'operacional:detalhes_minhas_tarefas' projeto.projeto__id %}">Detalhar</a>
-                        </td>
+                        <th>Bolsa</th>
+                        <th>Setor</th>
+                        <th>Tarefas</th>
+                        <th>Status da bolsa</th>
+                        <th>Ações</th>
                     </tr>
+                </thead>
 
-                {% empty %}
+                <tbody>
+                    {% for bolsa in bolsas %}
+                        <tr>
+                            <td>{{ bolsa.bolsa__titulo }}</td>
+
+                            <td>{{ bolsa.bolsista__setor__nome|default:"Sem setor" }}</td>
+
+                            <td>
+                                <div class="quantidade_div">
+                                    <p class="quantidade">{{ bolsa.quantidade_tarefas }}</p>
+                                </div>
+                            </td>
+
+                            <td class="quantidade_div">
+                                {% if bolsa.bolsa__ativo %}
+                                    <p class="status-em-andamento">Ativa</p>
+                                {% else %}
+                                    <p class="status-cancelado">Inativa</p>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <!-- Depois adicionaremos a rota de detalhes da bolsa -->
+                                <span>—</span>
+                            </td>
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">Nenhuma tarefa de bolsa encontrada.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+        <!-- ABA PROJETOS -->
+        <div class="tab-panel" id="tab-projetos">
+
+            <table class="minhas-taferas-tabela-frequencia">
+                <thead>
                     <tr>
-                        <td colspan="5">Nenhum projeto com tarefas cadastrado.</td>
+                        <th>Projeto</th>
+                        <th>Setor</th>
+                        <th>Tarefas</th>
+                        <th>Status do projeto</th>
+                        <th>Ações</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+
+                <tbody>
+                    {% for projeto in projetos %}
+                        <tr>
+                            <td>{{ projeto.projeto__nome }}</td>
+
+                            <td>{{ projeto.projeto__categoria__nome }}</td>
+
+                            <td>
+                                <div class="quantidade_div">
+                                    <p class="quantidade">{{ projeto.quantidade_tarefas }}</p>
+                                </div>
+                            </td>
+
+                            <td class="quantidade_div">
+                                {% if projeto.projeto__status_do_projeto == 'EM_ANDAMENTO' %}
+                                    <p class="status-em-andamento">Em andamento</p>
+
+                                {% elif projeto.projeto__status_do_projeto == 'CONCLUIDO' %}
+                                    <p class="status-concluido">Concluído</p>
+
+                                {% elif projeto.projeto__status_do_projeto == 'CANCELADO' %}
+                                    <p class="status-cancelado">Cancelado</p>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <a class="detalhar"
+                                href="{% url 'operacional:detalhes_minhas_tarefas' projeto.projeto__id %}">
+                                    Detalhar
+                                </a>
+                            </td>
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">Nenhum projeto com tarefas cadastrado.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
     
@@ -111,14 +171,45 @@
 <script>
     const botoes = document.querySelectorAll('.tab-btn');
     const paineis = document.querySelectorAll('.tab-panel');
+    const campoBusca = document.getElementById('buscar-tarefa');
 
+    // Alternância entre as abas
     botoes.forEach(botao => {
         botao.addEventListener('click', () => {
+
             botoes.forEach(b => b.classList.remove('active'));
             paineis.forEach(p => p.classList.remove('active'));
 
             botao.classList.add('active');
-            document.getElementById('tab-' + botao.dataset.tab).classList.add('active');
+
+            const painel = document.getElementById('tab-' + botao.dataset.tab);
+
+            if (painel) {
+                painel.classList.add('active');
+            }
+
+            // Limpa a pesquisa ao trocar de aba
+            campoBusca.value = '';
+
+            // Mostra novamente todas as linhas
+            painel.querySelectorAll('tbody tr').forEach(linha => {
+                linha.style.display = '';
+            });
+        });
+    });
+
+    // Pesquisa na aba selecionada
+    campoBusca.addEventListener('input', () => {
+
+        const painelAtivo = document.querySelector('.tab-panel.active');
+        const pesquisa = campoBusca.value.toLowerCase();
+
+        const linhas = painelAtivo.querySelectorAll('tbody tr');
+
+        linhas.forEach(linha => {
+            const conteudo = linha.textContent.toLowerCase();
+
+            linha.style.display = conteudo.includes(pesquisa) ? '' : 'none';
         });
     });
 </script>

@@ -127,7 +127,6 @@
     padding: 7px 9px;
     font-size: 11px;
     color: #333;
-    cursor: pointer;
     transition: 0.2s;
 }
 
@@ -254,7 +253,7 @@
 
 /* Status */
 
-.status-em-andamento {
+.status-pendente {
     color: var(--black-3);
     font-weight: bold;
     background-color: var(--yellow);
@@ -265,7 +264,7 @@
     justify-content: center;
 }
 
-.status-concluido {
+.status-concluida {
     color: var(--black-3);
     font-weight: bold;
     background-color: var(--green-4);
@@ -276,11 +275,23 @@
     justify-content: center;
 }
 
-.status-cancelado {
+
+.status-cancelada {
     color: var(--black-3);
     font-weight: bold;
     background-color: var(--red-3);
     border: 1px solid var(--red);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+}
+
+.status-em-andamento {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--white);
+    border: 1px solid var(--black-3);
     width: 50%;
     padding: 3px;
     border-radius: 8px;

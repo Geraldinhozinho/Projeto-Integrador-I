@@ -657,6 +657,7 @@ class RelatorioFrequenciaView(LoginNecessarioMixin, View):
 
 
 
+
 class MinhasTarefasView(LoginNecessarioMixin, ListView):
     model = TarefaBolsista
     template_name = 'operacional/minhas_tarefas.html'
@@ -668,7 +669,8 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
         if usuario_id:
             return TarefaBolsista.objects.filter(
                 bolsista_id=usuario_id,
-                projeto__isnull=False
+                projeto__isnull=False,
+                bolsa__isnull=True
             ).values(
                 'projeto__id',
                 'projeto__nome',
@@ -686,19 +688,28 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
         usuario_id = self.request.session.get('usuario_id')
 
         if usuario_id:
-            context['bolsas'] = Bolsa.objects.filter(
-                tarefas__bolsista_id=usuario_id,
-                tarefas__projeto__isnull=True
+            context['bolsas'] = TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                bolsa__isnull=False,
+                projeto__isnull=True
+            ).values(
+                'bolsa__id',
+                'bolsa__titulo',
+                'bolsa__ativo',
+                'bolsista__setor__id',
+                'bolsista__setor__nome'
             ).annotate(
-                quantidade_tarefas=Count('tarefas', distinct=True)
-            ).prefetch_related(
-                'setores'
-            ).order_by('titulo')
+                quantidade_tarefas=Count('id', distinct=True)
+            ).order_by(
+                'bolsa__titulo',
+                'bolsista__setor__nome'
+            )
 
         else:
-            context['bolsas'] = Bolsa.objects.none()
+            context['bolsas'] = TarefaBolsista.objects.none()
 
         return context
+
 
 
 class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):

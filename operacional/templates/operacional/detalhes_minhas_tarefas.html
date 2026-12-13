@@ -40,13 +40,10 @@
         </div>
     </div>
 
-    <div class="minhas_tarefas-tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="responsaveis" role="tab">
-            Tarefas
-        </button>
-        <button type="button" class="tab-btn" data-tab="participantes" role="tab">
-            Projetos
-        </button>
+    <div class="minhas_tarefas-tabs">
+        <P class="tab-btn active"  >
+            Tarefas de projetos
+        </P>
     </div>
     <div class="buscar">
         <img src="{% static 'img/search_dark.svg' %}" alt="Pesquisar" class="icone">
@@ -93,13 +90,21 @@
                         </td>
 
                         <!-- Status -->
-                        <td>
-                            {{ tarefa.get_status_display }}
+                        <td class="quantidade_div" >
+                            {% if tarefa.status == 'PENDENTE' %}
+                                <p class="status-pendente">Pendente</p>
+                            {% elif tarefa.status == 'EM_ANDAMENTO' %}
+                                <p class="status-em-andamento">Em andamento</p>
+                            {% elif tarefa.status == 'CONCLUIDA' %}
+                                <p class="status-concluida">Concluída</p>
+                            {% elif tarefa.status == 'CANCELADA' %}
+                                <p class="status-cancelada">Cancelada</p>
+                            {% endif %}
                         </td>
 
                         <!-- Ações -->
                         <td>
-                            <a href="#">Detalhar</a>
+                            <a class="detalhar" href="#">Detalhar</a>
                         </td>
                     </tr>
 
