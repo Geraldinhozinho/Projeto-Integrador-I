@@ -360,8 +360,6 @@ class MeusBolsistasView(LoginNecessarioMixin, View):
             'supervisor_logado': supervisor_logado,
         })
 
-# JUSTIFICATIVAS
-from datetime import timedelta
 
 class CriarJustificativaView(LoginNecessarioMixin, View):
     template_name = 'operacional/criar_justificativa.html'
@@ -372,19 +370,22 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
             usuario_id = request.session.get('usuario_id')
             frequencia_obj = get_object_or_404(Frequencia, pk=frequencia_pk, bolsista_id=usuario_id)
         
-        data_inicial = request.GET.get('data')
+        data_inicio_str = request.GET.get('data_inicio')
+        data_final_str = request.GET.get('data_final')
         
         initial = {}
-        if data_inicial:
-            initial['data_inicio'] = data_inicial
-        
+        if data_inicio_str:
+            initial['data_inicio'] = data_inicio_str
+        if data_final_str:
+            initial['data_final'] = data_final_str
+            
         form = JustificativaForm(initial=initial)
         
         return render(request, self.template_name, {
             'form': form,
             'frequencia': frequencia_obj,
         })
-    
+
     def post(self, request, frequencia_pk=None):
         form = JustificativaForm(request.POST, request.FILES)
         
@@ -393,42 +394,45 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
             bolsista = get_object_or_404(Bolsista, id=usuario_id)
             data_inicio = form.cleaned_data['data_inicio']
             data_final = form.cleaned_data['data_final']
-            frequencia_vinculada = None
+            
+            from datetime import timedelta
+            
             data_atual = data_inicio
+            primeira_freq = None
             
             while data_atual <= data_final:
-                if data_atual.weekday() < 5:
+                if data_atual.weekday() < 5: 
                     freq, created = Frequencia.objects.get_or_create(
                         bolsista=bolsista,
                         data=data_atual,
                         defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
                     )
                     if not created:
-                        freq.status = 'FALTA'
-                        freq.observacao = 'JUSTIFICADA'
-                        freq.save()
+                        if freq.status == 'FALTA':
+                            freq.observacao = 'JUSTIFICADA'
+                            freq.save()
                     
-                    if frequencia_vinculada is None:
-                        frequencia_vinculada = freq
+                    if primeira_freq is None:
+                        primeira_freq = freq
                 
                 data_atual += timedelta(days=1)
             
             try:
                 justificativa = Justificativa.objects.create(
                     bolsista=bolsista,
-                    frequencia=frequencia_vinculada,  
+                    frequencia=primeira_freq, 
                     data_inicio=data_inicio,
                     data_final=data_final,
                     motivo=form.cleaned_data['motivo'],
                     informacao_complementar=form.cleaned_data.get('informacao_complementar', ''),
-                    status='PENDENTE'
+                    status='PENDENTE' 
                 )
                 
                 if form.cleaned_data.get('anexo'):
                     justificativa.anexo = form.cleaned_data['anexo']
                     justificativa.save()
                 
-                messages.success(request, f'Justificativa enviada para o período de {data_inicio.strftime("%d/%m")} a {data_final.strftime("%d/%m")}.')
+                messages.success(request, f'Nova justificativa enviada para o período de {data_inicio.strftime("%d/%m")} a {data_final.strftime("%d/%m")}.')
                 return redirect('operacional:frequencia')
                 
             except Exception as e:
@@ -436,15 +440,26 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
                 return render(request, self.template_name, {'form': form})
         
         messages.error(request, 'Por favor, corrija os erros no formulário.')
-        return render(request, self.template_name, {'form': form})  
+        return render(request, self.template_name, {'form': form})
+    
 class VerJustificativaView(LoginNecessarioMixin, View):
     template_name = 'operacional/ver_justificativa.html'
     
     def get(self, request, frequencia_pk):
         frequencia = get_object_or_404(Frequencia, pk=frequencia_pk)
-        justificativa = frequencia.justificativas.first() 
+        
+        justificativa = Justificativa.objects.filter(
+            frequencia=frequencia,
+            status='PENDENTE'
+        ).first()
         
         if not justificativa:
+            justificativa = Justificativa.objects.filter(
+                frequencia=frequencia
+            ).order_by('-id').first()
+
+        if not justificativa:
+            messages.error(request, 'Nenhuma justificativa encontrada para este registro.')
             return redirect('operacional:frequencia')  
         
         return render(request, self.template_name, {
@@ -499,40 +514,52 @@ class AprovarRejeitarJustificativaView(LoginNecessarioMixin, View):
     def post(self, request, justificativa_pk):
         if request.session.get('tipo_usuario') != 'supervisor':
             messages.error(request, 'Acesso restrito a supervisores.')
-            return redirect('operacional:frequencia')  
+            return redirect('operacional:lista_justificativas_supervisor')  
         
         justificativa = get_object_or_404(Justificativa, pk=justificativa_pk)
         acao = request.POST.get('acao')
         
+        from datetime import timedelta
+        
         if acao == 'aprovar':
-            justificativa.validar_justificativa(aprovado=True)
+            justificativa.status = 'APROVADA'
+            justificativa.save()
             
-            if justificativa.frequencia:
-                from datetime import timedelta
-                data_atual = justificativa.data_inicio
-                while data_atual <= justificativa.data_final:
-                    if data_atual.weekday() < 5:
-                        Frequencia.objects.filter(
-                            bolsista=justificativa.bolsista,
-                            data=data_atual
-                        ).update(
-                            status='JUSTIFICADA',
-                            observacao='JUSTIFICADA'
-                        )
-                    data_atual += timedelta(days=1)
-            
+            data_atual = justificativa.data_inicio
+            while data_atual <= justificativa.data_final:
+                if data_atual.weekday() < 5: 
+                    Frequencia.objects.filter(
+                        bolsista=justificativa.bolsista,
+                        data=data_atual
+                    ).update(status='JUSTIFICADA', observacao='JUSTIFICADA')
+                data_atual += timedelta(days=1)
+                
             messages.success(request, f'Justificativa de {justificativa.bolsista.nome} aprovada.')
+            
         elif acao == 'rejeitar':
-            justificativa.validar_justificativa(aprovado=False)
+            justificativa.status = 'REJEITADA'
             motivo_rejeicao = request.POST.get('motivo_rejeicao', '')
             if motivo_rejeicao:
-                justificativa.descricao = motivo_rejeicao
+                justificativa.descricao = motivo_rejeicao 
                 justificativa.save()
+            
+            data_atual = justificativa.data_inicio
+            while data_atual <= justificativa.data_final:
+                if data_atual.weekday() < 5:
+                    Frequencia.objects.filter(
+                        bolsista=justificativa.bolsista,
+                        data=data_atual
+                    ).update(
+                        status='FALTA', 
+                        observacao=f'Justificativa indeferida: {motivo_rejeicao}'
+                    )
+                data_atual += timedelta(days=1)
+                
             messages.warning(request, f'Justificativa de {justificativa.bolsista.nome} rejeitada.')
         
-        return redirect('operacional:lista_justificativas_bolsista', bolsista_id=justificativa.bolsista.id)
+        return redirect('operacional:lista_justificativas_bolsista', bolsista_id=justificativa.bolsista.id)  
     
-# QR CODE
+# QR CODE   
 class MonitorQRCodeView(TemplateView):
     template_name = 'operacional/monitor_qrcode.html'
     

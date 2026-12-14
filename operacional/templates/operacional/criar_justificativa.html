@@ -103,7 +103,6 @@
 </div>
 
 <script>
-    // Cálculo de dias entre as datas
     const dataInicio = document.getElementById('{{ form.data_inicio.id_for_label }}');
     const dataFinal = document.getElementById('{{ form.data_final.id_for_label }}');
     const quantidadeDias = document.getElementById('quantidade_dias');
@@ -128,6 +127,8 @@
 
     dataInicio.addEventListener('change', calcularDias);
     dataFinal.addEventListener('change', calcularDias);
+
+    calcularDias();
 
     const textarea = document.getElementById('{{ form.informacao_complementar.id_for_label }}');
     const contador = document.getElementById('contador-caracteres');

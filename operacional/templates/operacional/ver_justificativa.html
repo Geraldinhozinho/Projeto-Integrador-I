@@ -78,60 +78,67 @@
         </div>
 
         <!-- Ações -->
-        <div class="form-actions">
-            <!-- Botão Voltar (para todos) -->
-            <a href="{{ url_origem }}" class="btn btn-secondary">Voltar</a>
+<div class="form-actions">
+    <!-- Botão Voltar (para todos) -->
+    <a href="{{ url_origem }}" class="btn btn-secondary">Voltar</a>
+    
+    <!-- Botão Justificar Novamente (apenas para bolsista quando rejeitada) -->
+    {% if not is_supervisor and justificativa.status == 'REJEITADA' %}
+        <a href="{% url 'operacional:criar_justificativa' %}?data_inicio={{ justificativa.data_inicio|date:'Y-m-d' }}&data_final={{ justificativa.data_final|date:'Y-m-d' }}" class="btn btn-success">
+            Justificar Novamente
+        </a>
+    {% endif %}
+    
+    <!-- Botões de Ação (só para supervisor) -->
+    {% if is_supervisor %}
+        <div class="acoes-supervisor">
             
-            <!-- Botões de Ação (só para supervisor) -->
-            {% if is_supervisor %}
-                <div class="acoes-supervisor">
-                    
-                    {% if justificativa.status == 'PENDENTE' %}
-                        <!-- Botões ativos quando está pendente -->
-                        <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}" class="form-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="acao" value="aprovar">
-                            <button type="submit" class="btn btn-success">Aprovar</button>
-                        </form>
-                        
-                        <button type="button" class="btn btn-danger" id="btnIndeferir">Indeferir</button>
-                    {% else %}
-                        <!-- Botões desabilitados (transparentes) quando já foi analisado -->
-                        <button type="button" class="btn btn-success btn-disabled" disabled>
-                            {% if justificativa.status == 'APROVADA' %}Aprovada{% else %}Rejeitada{% endif %}
-                        </button>
-                        
-                        <button type="button" class="btn btn-danger btn-disabled" disabled>
-                            Análise Concluída
-                        </button>
-                    {% endif %}
-                </div>
-
-                <!-- Modal de Indeferimento (só renderiza se estiver pendente) -->
-                {% if justificativa.status == 'PENDENTE' %}
-                <div id="modalIndeferir" class="modal-overlay" style="display: none;">
-                    <div class="modal-box">
-                        <h3 class="modal-titulo-rejeitar">Indeferir Justificativa</h3>
-                        <p class="modal-texto">Informe o motivo do indeferimento:</p>
-
-                        <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="acao" value="rejeitar">
-
-                            <div class="form-group">
-                                {{ acao_form.motivo_rejeicao }}
-                            </div>
-
-                            <div class="modal-acoes">
-                                <button type="button" class="btn btn-secondary" id="btnCancelar">Cancelar</button>
-                                <button type="submit" class="btn btn-danger">Confirmar Indeferimento</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-                {% endif %}
+            {% if justificativa.status == 'PENDENTE' %}
+                <!-- Botões ativos quando está pendente -->
+                <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}" class="form-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="acao" value="aprovar">
+                    <button type="submit" class="btn btn-success">Aprovar</button>
+                </form>
+                
+                <button type="button" class="btn btn-danger" id="btnIndeferir">Indeferir</button>
+            {% else %}
+                <!-- Botões desabilitados (transparentes) quando já foi analisado -->
+                <button type="button" class="btn btn-success btn-disabled" disabled>
+                    {% if justificativa.status == 'APROVADA' %}Aprovada{% else %}Rejeitada{% endif %}
+                </button>
+                
+                <button type="button" class="btn btn-danger btn-disabled" disabled>
+                    Análise Concluída
+                </button>
             {% endif %}
         </div>
+
+        <!-- Modal de Indeferimento (só renderiza se estiver pendente) -->
+        {% if justificativa.status == 'PENDENTE' %}
+        <div id="modalIndeferir" class="modal-overlay" style="display: none;">
+            <div class="modal-box">
+                <h3 class="modal-titulo-rejeitar">Indeferir Justificativa</h3>
+                <p class="modal-texto">Informe o motivo do indeferimento:</p>
+
+                <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="acao" value="rejeitar">
+
+                    <div class="form-group">
+                        {{ acao_form.motivo_rejeicao }}
+                    </div>
+
+                    <div class="modal-acoes">
+                        <button type="button" class="btn btn-secondary" id="btnCancelar">Cancelar</button>
+                        <button type="submit" class="btn btn-danger">Confirmar Indeferimento</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    {% endif %}
+</div>
     </div>
 </div>
 {% endblock %}

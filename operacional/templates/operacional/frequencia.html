@@ -216,7 +216,7 @@
                     </td>
                     <td class="opcoes">
                         {% if freq.data in datas_com_justificativa %}
-                            <a href="{% url 'operacional:ver_justificativa' datas_com_justificativa|get_item:freq.data %}" class="btn-link">
+                            <a href="{% url 'operacional:ver_justificativa' freq.pk %}" class="btn-link">
                                 Ver Justificativa
                             </a>
                         {% elif freq.status == 'FALTA' or freq.status == 'EM_ABERTO' %}
