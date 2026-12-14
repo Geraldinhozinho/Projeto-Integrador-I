@@ -11,8 +11,14 @@ SUPERVISORES_TESTE = {
     },
     "2000001": {
         "senha": "123456",
-        "nome": "Carlos Comum",
+        "nome": "Carlos Ramon",
         "email": "carlos.comum@if.edu.br",
+        "tipo": "comum",  # Supervisor Comum
+    },
+    "4000001": {
+        "senha": "123456",
+        "nome": "Armin Christtopher",
+        "email": "armin@if.edu.br",
         "tipo": "comum",  # Supervisor Comum
     },
     "3000001": {

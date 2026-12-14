@@ -206,7 +206,6 @@
 }
 
 .minhas-taferas-tabela-frequencia tbody td {
-    height: 25px;
     padding: 3px 6px;
     box-sizing: border-box;
     background-color: var(--white-5);
@@ -290,7 +289,7 @@
 
 .detalhar{
     color: var(--black-3);
-    padding: 3px 10px;
+    padding: 3px 20px;
     border: var(--borda-grey);
     background-color: var(--white-3);
     border-radius: 8px;
@@ -313,11 +312,12 @@
 .quantidade{
     color: var(--black-3);
     padding: 3px 10px;
-    border: var(--borda-grey);
-    background-color: var(--white-3);
+    border: var(--borda);
+    background-color: var(--white);
     border-radius: 8px;
     text-decoration: none;
     font-size: 9px;
+    font-weight: 800;
     width: 30%;
     
     
@@ -330,3 +330,45 @@
 .tab-panel.active {
     display: block;
 }
+
+
+/* Linha de nao encontrado */
+
+
+.no-results-row {
+            display: none;
+        }
+
+        .no-results-content {
+            padding: 40px 20px;
+            text-align: center;
+            color: #6b7280;
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+
+        .no-results-icon {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+            animation: bounce 1.5s infinite ease-in-out;
+        }
+
+        .no-results-content p {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .no-results-content strong {
+            color: #111827;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }

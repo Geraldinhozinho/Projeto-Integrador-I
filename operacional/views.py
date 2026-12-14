@@ -731,7 +731,7 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
                 'projeto__nome',
                 'projeto__categoria__nome',
                 'projeto__status_do_projeto'
-            ).annotate(
+            ).annotate( 
                 quantidade_tarefas=Count(
                     'projeto__tarefas',
                     filter=Q(
