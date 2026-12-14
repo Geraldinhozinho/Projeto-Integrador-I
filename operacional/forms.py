@@ -105,6 +105,8 @@ class NovaTarefaForm(forms.ModelForm):
 
             else:
                 self.fields['projeto'].queryset = Projeto.objects.none()
+                
+        self.fields['data_limite'].required = True
 
     class Meta:
         model = TarefaBolsista
@@ -137,7 +139,8 @@ class NovaTarefaForm(forms.ModelForm):
             }),
             'data_limite': forms.DateTimeInput(attrs={
                 'type': 'datetime-local',
-                'class': 'form-control'
+                'class': 'form-control',
+                'required': True
             }),
             'prioridade': forms.Select(attrs={'class': 'form-control'}),
             'status': forms.Select(attrs={'class': 'form-control'}),

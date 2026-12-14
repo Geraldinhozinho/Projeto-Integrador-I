@@ -175,7 +175,8 @@
 /* Status (mesmos valores do model) */
 
 .task.concluida { background-color: var(--green-4); border: var(--borda-green); }
-.task.pendente  { background-color: var(--blue-2); border-color: var(--blue); }
+.task.pendente  { background-color: var(--yellow); border-color: var(--yellow-2); }
+.task.em_andamento  { background-color: var(--blue-2); border-color: var(--blue); }
 .task.cancelada { background-color: var(--red-4); border-color: var(--red-3); }
 
 /* Responsividade */
@@ -223,3 +224,57 @@
         white-space: nowrap;
     }
 }
+
+
+/* Legenda */
+
+.em_andamento1 {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    background-color: var(--blue-2);
+    border: 1px solid var(--blue);
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.pendente1 {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    background-color: var(--yellow);
+    border: 1px solid var(--yellow-2);
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.concluida1 {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    background-color: var(--green-4);
+    border: 1px solid var(--green);
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.cancelada1 {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    background-color: var(--red-4);
+    border: 1px solid var(--red);
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.calendar-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+
+
+
+
