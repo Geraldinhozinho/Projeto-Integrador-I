@@ -1,22 +1,25 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block main %}
-<link rel="stylesheet" href="{% static 'operacional/css/ver_justificativa.css' %}">
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/ver_justificativa.css' %}">
+{% endblock %}
 
+{% block main %}
 <div class="justificativa-page">
     <h1 class="page-title">Cadastrar Justificativa de Falta</h1>
 
     <form method="post" enctype="multipart/form-data" class="form-justificativa">
         {% csrf_token %}
 
+        <!-- Dados Gerais -->
         <fieldset class="form-section">
             <legend>Dados Gerais</legend>
             
             <div class="form-row">
                 <div class="form-group">
                     <label for="{{ form.data_inicio.id_for_label }}">
-                        <span class="required">*</span> {{ form.data_inicio.label }}
+                        <span class="required">*</span> {{ form.data_inicio.label }}:
                     </label>
                     {{ form.data_inicio }}
                     {% if form.data_inicio.errors %}
@@ -26,7 +29,7 @@
 
                 <div class="form-group">
                     <label for="{{ form.data_final.id_for_label }}">
-                        <span class="required">*</span> {{ form.data_final.label }}
+                        <span class="required">*</span> {{ form.data_final.label }}:
                     </label>
                     {{ form.data_final }}
                     {% if form.data_final.errors %}
@@ -37,7 +40,7 @@
 
             <!-- Campo apenas visual, calculado pelo JS -->
             <div class="form-group">
-                <label>Quantidade de Dias</label>
+                <label>Quantidade de Dias:</label>
                 <input type="number" id="quantidade_dias" name="quantidade_dias" min="1" readonly class="input-readonly">
             </div>
 
@@ -46,12 +49,13 @@
             </div>
         </fieldset>
 
+        <!-- Detalhamento -->
         <fieldset class="form-section">
             <legend>Detalhamento</legend>
             
             <div class="form-group">
                 <label for="{{ form.motivo.id_for_label }}">
-                    <span class="required">*</span> {{ form.motivo.label }}
+                    <span class="required">*</span> {{ form.motivo.label }}:
                 </label>
                 {{ form.motivo }}
                 {% if form.motivo.errors %}
@@ -59,27 +63,30 @@
                 {% endif %}
             </div>
 
-            <div class="form-group">
+            <div class="form-group form-group-full">
                 <label for="{{ form.informacao_complementar.id_for_label }}">
-                    {{ form.informacao_complementar.label }}
+                    {{ form.informacao_complementar.label }}:
                 </label>
-                {{ form.informacao_complementar }}
-                {% if form.informacao_complementar.errors %}
-                    <div class="error-message">{{ form.informacao_complementar.errors }}</div>
-                {% endif %}
+                <div class="form-group-full-content">
+                    {{ form.informacao_complementar }}
+                    <span class="textarea-counter-wrapper">
+                        <span class="textarea-counter" id="contador-caracteres">0</span> caracteres informados.
+                    </span>
+                </div>
             </div>
         </fieldset>
 
+        <!-- Anexos -->
         <fieldset class="form-section">
             <legend>Anexos</legend>
             
             <div class="form-group">
                 <label for="{{ form.anexo.id_for_label }}">
-                    <span class="required">*</span> {{ form.anexo.label }}
+                    <span class="required">*</span> {{ form.anexo.label }}:
                 </label>
                 {{ form.anexo }}
                 <small class="form-help">
-                    Tamanho máximo permitido: 10MB. Tipos de arquivo: PDF, JPG, PNG
+                    Tamanho máximo permitido: <strong>10MB</strong>. Tipos de arquivo: PDF, JPG, PNG
                 </small>
                 {% if form.anexo.errors %}
                     <div class="error-message">{{ form.anexo.errors }}</div>
@@ -87,16 +94,16 @@
             </div>
         </fieldset>
 
+        <!-- Ações -->
         <div class="form-actions">
             <button type="submit" class="btn btn-success">Salvar</button>
-            <!-- CORREÇÃO: Adicionado o namespace 'operacional:' -->
             <a href="{% url 'operacional:frequencia' %}" class="btn btn-secondary">Cancelar</a>
         </div>
     </form>
 </div>
 
 <script>
-    // Seu script original de calcular dias continua funcionando perfeitamente
+    // Cálculo de dias entre as datas
     const dataInicio = document.getElementById('{{ form.data_inicio.id_for_label }}');
     const dataFinal = document.getElementById('{{ form.data_final.id_for_label }}');
     const quantidadeDias = document.getElementById('quantidade_dias');
@@ -121,5 +128,15 @@
 
     dataInicio.addEventListener('change', calcularDias);
     dataFinal.addEventListener('change', calcularDias);
+
+    const textarea = document.getElementById('{{ form.informacao_complementar.id_for_label }}');
+    const contador = document.getElementById('contador-caracteres');
+
+    if (textarea && contador) {
+        textarea.addEventListener('input', function() {
+            contador.textContent = this.value.length;
+        });
+        contador.textContent = textarea.value.length;
+    }
 </script>
 {% endblock %}

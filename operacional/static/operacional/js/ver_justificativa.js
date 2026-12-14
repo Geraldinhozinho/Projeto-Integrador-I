@@ -1,3 +1,7 @@
+
+const textarea = document.getElementById('{{ form.informacao_complementar.id_for_label }}');
+const contador = document.getElementById('contador-caracteres');
+
 document.addEventListener('DOMContentLoaded', function() {
             const modal = document.getElementById('modalIndeferir');
             const btnIndeferir = document.getElementById('btnIndeferir');
@@ -27,3 +31,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
         });
+
+
+if (textarea && contador) {
+    textarea.addEventListener('input', function() {
+        contador.textContent = this.value.length;
+    });
+    contador.textContent = textarea.value.length;
+}
+

@@ -19,18 +19,18 @@
 
     <div class="form-justificativa">
         <!-- Status -->
-        <div class="status-header" style="text-align: center; margin-bottom: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
-            <h3 style="margin: 0 0 10px 0; color: #2c3e50;">Status Atual</h3>
-            <span class="etiqueta-status etiqueta-{{ justificativa.status|lower }}" style="font-size: 1.2em; padding: 8px 20px;">
+        <div class="status-header">
+            <h3 class="status-titulo">Status Atual</h3>
+            <span class="etiqueta-status etiqueta-{{ justificativa.status|lower }}">
                 {{ justificativa.get_status_display }}
             </span>
             
             {% if justificativa.status == 'PENDENTE' %}
-                <p style="margin-top: 10px; color: #856404; font-size: 0.9em;">Justificativa está em análise pelo supervisor.</p>
+                <p class="status-mensagem status-pendente">Justificativa está em análise pelo supervisor.</p>
             {% elif justificativa.status == 'APROVADA' %}
-                <p style="margin-top: 10px; color: #155724; font-size: 0.9em;">Justificativa aceita. Frequência regularizada.</p>
+                <p class="status-mensagem status-aprovada">Justificativa aceita. Frequência regularizada.</p>
             {% elif justificativa.status == 'REJEITADA' %}
-                <p style="margin-top: 10px; color: #721c24; font-size: 0.9em;">Justificativa não aceita. Entre em contato com o setor responsável.</p>
+                <p class="status-mensagem status-rejeitada">Justificativa não aceita. Entre em contato com o setor responsável.</p>
             {% endif %}
         </div>
 
@@ -39,11 +39,11 @@
             <legend>Dados Gerais</legend>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Data de Início</label>
+                    <label>Data de Início:</label>
                     <div class="readonly-field">{{ justificativa.data_inicio|date:"d/m/Y" }}</div>
                 </div>
                 <div class="form-group">
-                    <label>Data Final</label>
+                    <label>Data Final:</label>
                     <div class="readonly-field">{{ justificativa.data_final|date:"d/m/Y" }}</div>
                 </div>
             </div>
@@ -53,11 +53,11 @@
         <fieldset class="form-section">
             <legend>Detalhamento</legend>
             <div class="form-group">
-                <label>Motivo</label>
+                <label>Motivo:</label>
                 <div class="readonly-field">{{ justificativa.get_motivo_display }}</div>
             </div>
             <div class="form-group">
-                <label>Informação Complementar</label>
+                <label>Informação Complementar:</label>
                 <div class="readonly-field" style="white-space: pre-wrap;">{{ justificativa.informacao_complementar|default:"Nenhuma informação adicional fornecida." }}</div>
             </div>
         </fieldset>
@@ -66,7 +66,7 @@
         <fieldset class="form-section">
             <legend>Anexos</legend>
             <div class="form-group">
-                <label>Documento Anexado</label>
+                <label>Documento Anexado:</label>
                 {% if justificativa.anexo %}
                     <a href="{{ justificativa.anexo.url }}" target="_blank" class="btn-link-anexo">
                         Visualizar Anexo ({{ justificativa.anexo.name|slice:"-4:"|upper }})
@@ -78,21 +78,17 @@
         </fieldset>
 
         <!-- Ações -->
-        <div class="form-actions" style="display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 30px;">
+        <div class="form-actions">
             <!-- Botão Voltar (para todos) -->
-            <div class="form-actions" style="margin-top: 30px; display: flex; justify-content: flex-start;">
-                <a href="{{ url_origem }}" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 10px 25px; border: none; border-radius: 4px; text-decoration: none; font-weight: bold;">
-                    Voltar
-                </a>
-            </div>
+            <a href="{{ url_origem }}" class="btn btn-secondary">Voltar</a>
             
             <!-- Botões de Ação (só para supervisor) -->
             {% if is_supervisor %}
-                <div style="display: flex; gap: 10px;">
+                <div class="acoes-supervisor">
                     
                     {% if justificativa.status == 'PENDENTE' %}
                         <!-- Botões ativos quando está pendente -->
-                        <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}">
+                        <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}" class="form-inline">
                             {% csrf_token %}
                             <input type="hidden" name="acao" value="aprovar">
                             <button type="submit" class="btn btn-success">Aprovar</button>
@@ -101,31 +97,32 @@
                         <button type="button" class="btn btn-danger" id="btnIndeferir">Indeferir</button>
                     {% else %}
                         <!-- Botões desabilitados (transparentes) quando já foi analisado -->
-                        <button type="button" class="btn btn-success" disabled style="opacity: 0.6; cursor: not-allowed;">
-                            Aprovar
+                        <button type="button" class="btn btn-success btn-disabled" disabled>
+                            {% if justificativa.status == 'APROVADA' %}Aprovada{% else %}Rejeitada{% endif %}
                         </button>
                         
-                        <button type="button" class="btn btn-danger" disabled style="opacity: 0.6; cursor: not-allowed;">
-                            Indeferir
+                        <button type="button" class="btn btn-danger btn-disabled" disabled>
+                            Análise Concluída
                         </button>
                     {% endif %}
-
                 </div>
 
                 <!-- Modal de Indeferimento (só renderiza se estiver pendente) -->
                 {% if justificativa.status == 'PENDENTE' %}
                 <div id="modalIndeferir" class="modal-overlay" style="display: none;">
                     <div class="modal-box">
-                        <h3 style="margin-top: 0; color: #721c24;">Indeferir Justificativa</h3>
-                        <p>Informe o motivo do indeferimento:</p>
+                        <h3 class="modal-titulo-rejeitar">Indeferir Justificativa</h3>
+                        <p class="modal-texto">Informe o motivo do indeferimento:</p>
 
                         <form method="post" action="{% url 'operacional:aprovar_rejeitar_justificativa' justificativa.pk %}">
                             {% csrf_token %}
                             <input type="hidden" name="acao" value="rejeitar">
 
-                            {{ acao_form.motivo_rejeicao }}
+                            <div class="form-group">
+                                {{ acao_form.motivo_rejeicao }}
+                            </div>
 
-                            <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: flex-end;">
+                            <div class="modal-acoes">
                                 <button type="button" class="btn btn-secondary" id="btnCancelar">Cancelar</button>
                                 <button type="submit" class="btn btn-danger">Confirmar Indeferimento</button>
                             </div>
