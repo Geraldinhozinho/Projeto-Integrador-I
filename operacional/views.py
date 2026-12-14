@@ -408,7 +408,7 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
                         defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
                     )
                     if not created:
-                        if freq.status == 'FALTA':
+                        if freq.status == 'FALTA' and freq.observacao in [None, '', 'JUSTIFICADA']:
                             freq.observacao = 'JUSTIFICADA'
                             freq.save()
                     
@@ -469,6 +469,7 @@ class VerJustificativaView(LoginNecessarioMixin, View):
             'acao_form': JustificativaAcaoForm(),
             'url_origem': request.META.get('HTTP_REFERER', '/clockif/frequencia/'), 
         })
+    
 
 
 class ListaJustificativasBolsistaView(LoginNecessarioMixin, View):
@@ -531,7 +532,7 @@ class AprovarRejeitarJustificativaView(LoginNecessarioMixin, View):
                     Frequencia.objects.filter(
                         bolsista=justificativa.bolsista,
                         data=data_atual
-                    ).update(status='JUSTIFICADA', observacao='JUSTIFICADA')
+                    ).update(status='JUSTIFICADA', observacao='Justificativa aprovada')
                 data_atual += timedelta(days=1)
                 
             messages.success(request, f'Justificativa de {justificativa.bolsista.nome} aprovada.')

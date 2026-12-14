@@ -30,9 +30,29 @@
             {% elif justificativa.status == 'APROVADA' %}
                 <p class="status-mensagem status-aprovada">Justificativa aceita. Frequência regularizada.</p>
             {% elif justificativa.status == 'REJEITADA' %}
-                <p class="status-mensagem status-rejeitada">Justificativa não aceita. Entre em contato com o setor responsável.</p>
+                <p class="status-mensagem status-rejeitada">Justificativa não aceita.</p>
             {% endif %}
         </div>
+
+        {% if justificativa.status == 'APROVADA' %}
+        <div class="form-section">
+            <div class="section-header"  style="background-color: #d4edda; border-color: #c3e6cb;">Observação da Análise</div>
+            <div class="form-group">
+                <div class="readonly-field">
+                    Justificativa aceita. A frequência foi regularizada para o período informado.
+                </div>
+            </div>
+        </div>
+        {% elif justificativa.status == 'REJEITADA' %}
+        <div class="form-section">
+            <div class="section-header"style="background-color: #f8d7da; border-color: #f5c6cb;">Motivo do Indeferimento</div>
+            <div class="form-group">
+                <div class="readonly-field">
+                    {{ justificativa.descricao|default:"Nenhum motivo específico informado pelo supervisor." }}
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Dados Gerais -->
         <div class="form-section">
