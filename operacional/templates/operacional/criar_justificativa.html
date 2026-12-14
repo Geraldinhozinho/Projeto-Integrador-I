@@ -13,8 +13,8 @@
         {% csrf_token %}
 
         <!-- Dados Gerais -->
-        <fieldset class="form-section">
-            <legend>Dados Gerais</legend>
+        <div class="form-section">
+            <div class="section-header">Dados Gerais</div>
             
             <div class="form-row">
                 <div class="form-group">
@@ -47,11 +47,11 @@
             <div class="alert-warning" id="alert-15-dias" style="display: none;">
                 Caso sua ausência ultrapasse 15 dias, contate seu supervisor geral.
             </div>
-        </fieldset>
+        </div>
 
         <!-- Detalhamento -->
-        <fieldset class="form-section">
-            <legend>Detalhamento</legend>
+        <div class="form-section">
+            <div class="section-header">Detalhamento</div>
             
             <div class="form-group">
                 <label for="{{ form.motivo.id_for_label }}">
@@ -74,11 +74,11 @@
                     </span>
                 </div>
             </div>
-        </fieldset>
+        </div>
 
         <!-- Anexos -->
-        <fieldset class="form-section">
-            <legend>Anexos</legend>
+        <div class="form-section">
+            <div class="section-header">Anexos</div>
             
             <div class="form-group">
                 <label for="{{ form.anexo.id_for_label }}">
@@ -92,7 +92,7 @@
                     <div class="error-message">{{ form.anexo.errors }}</div>
                 {% endif %}
             </div>
-        </fieldset>
+        </div>
 
         <!-- Ações -->
         <div class="form-actions">

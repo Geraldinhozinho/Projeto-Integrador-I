@@ -35,8 +35,8 @@
         </div>
 
         <!-- Dados Gerais -->
-        <fieldset class="form-section">
-            <legend>Dados Gerais</legend>
+        <div class="form-section">
+            <div class="section-header">Dados Gerais</div>
             <div class="form-row">
                 <div class="form-group">
                     <label>Data de Início:</label>
@@ -47,11 +47,11 @@
                     <div class="readonly-field">{{ justificativa.data_final|date:"d/m/Y" }}</div>
                 </div>
             </div>
-        </fieldset>
+        </div>
 
         <!-- Detalhamento -->
-        <fieldset class="form-section">
-            <legend>Detalhamento</legend>
+        <div class="form-section">
+            <div class="section-header">Detalhamento</div>
             <div class="form-group">
                 <label>Motivo:</label>
                 <div class="readonly-field">{{ justificativa.get_motivo_display }}</div>
@@ -60,11 +60,11 @@
                 <label>Informação Complementar:</label>
                 <div class="readonly-field" style="white-space: pre-wrap;">{{ justificativa.informacao_complementar|default:"Nenhuma informação adicional fornecida." }}</div>
             </div>
-        </fieldset>
+        </div>
 
         <!-- Anexos -->
-        <fieldset class="form-section">
-            <legend>Anexos</legend>
+        <div class="form-section">
+            <div class="section-header">Anexos</div>
             <div class="form-group">
                 <label>Documento Anexado:</label>
                 {% if justificativa.anexo %}
@@ -75,7 +75,7 @@
                     <div class="readonly-field">Nenhum anexo enviado.</div>
                 {% endif %}
             </div>
-        </fieldset>
+        </div>
 
         <!-- Ações -->
         <div class="form-actions">

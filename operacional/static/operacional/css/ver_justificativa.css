@@ -48,20 +48,15 @@
     margin-bottom: 16px;
     padding: 0;
     background: #fff;
-    overflow: hidden;
 }
 
-.form-section legend {
+.section-header {
     font-size: 14px;
     font-weight: 700;
     color: var(--black-3);
     padding: 10px 16px;
     background-color: #f2f2f2;
     border-bottom: 1px solid #d9d9d9;
-    margin: 0;
-    width: 100%;
-    box-sizing: border-box;
-    display: block;
 }
 
 .form-row {
@@ -304,7 +299,7 @@
 
 .status-titulo {
     margin: 0 0 10px 0;
-    font-size: 15px;
+    font-size: 18px;
     font-weight: 700;
     color: var(--black-3);
 }
