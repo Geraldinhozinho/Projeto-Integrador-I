@@ -221,7 +221,7 @@
                             </a>
                         {% elif freq.status == 'FALTA' or freq.status == 'EM_ABERTO' %}
                             {% if not is_supervisor %}
-                                <a href="{% url 'operacional:criar_justificativa' %}" class="btn-link">Justificar</a>
+                                <a href="{% url 'operacional:criar_justificativa' %}?data={{ freq.data|date:'Y-m-d' }}" class="btn-link">Justificar</a>
                             {% endif %}
                         {% endif %}
                     </td>

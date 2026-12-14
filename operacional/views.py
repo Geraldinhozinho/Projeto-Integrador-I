@@ -182,10 +182,8 @@ class FrequenciaView(LoginNecessarioMixin, View):
         ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
         registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
         
-        # ✅ NOVO: Verifica se já tem registro concluído hoje
         registro_hoje_concluido = frequencias.filter(data=hoje, status='CONCLUIDA').first()
         
-        # ✅ NOVO: Verifica se já existe justificativa pendente para hoje
         justificativa_pendente_hoje = Justificativa.objects.filter(
             bolsista_id=usuario_id,
             data_inicio__lte=hoje,
@@ -215,8 +213,8 @@ class FrequenciaView(LoginNecessarioMixin, View):
             'assinatura_disponivel': False,
             'ultima_frequencia': ultima_frequencia,
             'registro_hoje_em_aberto': registro_hoje_em_aberto,
-            'registro_hoje_concluido': registro_hoje_concluido,  # ✅ NOVO
-            'justificativa_pendente_hoje': justificativa_pendente_hoje,  # ✅ NOVO
+            'registro_hoje_concluido': registro_hoje_concluido,  
+            'justificativa_pendente_hoje': justificativa_pendente_hoje, 
             'resumo': {
                 'dias_previstos': dias_uteis_reais,  
                 'presencas': frequencias.filter(status='CONCLUIDA').count(),
@@ -374,8 +372,16 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
             usuario_id = request.session.get('usuario_id')
             frequencia_obj = get_object_or_404(Frequencia, pk=frequencia_pk, bolsista_id=usuario_id)
         
+        data_inicial = request.GET.get('data')
+        
+        initial = {}
+        if data_inicial:
+            initial['data_inicio'] = data_inicial
+        
+        form = JustificativaForm(initial=initial)
+        
         return render(request, self.template_name, {
-            'form': JustificativaForm(),
+            'form': form,
             'frequencia': frequencia_obj,
         })
     
