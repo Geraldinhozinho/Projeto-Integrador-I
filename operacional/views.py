@@ -181,6 +181,18 @@ class FrequenciaView(LoginNecessarioMixin, View):
         
         ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
         registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+        
+        # ✅ NOVO: Verifica se já tem registro concluído hoje
+        registro_hoje_concluido = frequencias.filter(data=hoje, status='CONCLUIDA').first()
+        
+        # ✅ NOVO: Verifica se já existe justificativa pendente para hoje
+        justificativa_pendente_hoje = Justificativa.objects.filter(
+            bolsista_id=usuario_id,
+            data_inicio__lte=hoje,
+            data_final__gte=hoje,
+            status='PENDENTE'
+        ).exists()
+        
         dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
         bolsista = get_object_or_404(Bolsista, id=usuario_id)
 
@@ -203,6 +215,8 @@ class FrequenciaView(LoginNecessarioMixin, View):
             'assinatura_disponivel': False,
             'ultima_frequencia': ultima_frequencia,
             'registro_hoje_em_aberto': registro_hoje_em_aberto,
+            'registro_hoje_concluido': registro_hoje_concluido,  # ✅ NOVO
+            'justificativa_pendente_hoje': justificativa_pendente_hoje,  # ✅ NOVO
             'resumo': {
                 'dias_previstos': dias_uteis_reais,  
                 'presencas': frequencias.filter(status='CONCLUIDA').count(),
@@ -213,8 +227,6 @@ class FrequenciaView(LoginNecessarioMixin, View):
             'datas_com_justificativa': datas_com_justificativa,
         }
         return render(request, self.template_name, context)
-
-
 class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
     template_name = 'operacional/frequencia.html'
     

@@ -1,6 +1,4 @@
-// ============================================================
 // VARIÁVEIS GLOBAIS
-// ============================================================
 let html5QrCode;
 let isScanning = false;
 let tipoRegistroAtual = 'entrada';
@@ -15,9 +13,7 @@ const IFRN_LON = -38.20457830339268;
 const MAX_DISTANCIA_KM = 5.0;
 
 
-// ============================================================
 // FUNÇÕES DE GEOLOCALIZAÇÃO
-// ============================================================
 function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
     const R = 6371; 
     const dLat = (lat2 - lat1) * (Math.PI / 180);
@@ -91,9 +87,7 @@ function verificarLocalizacao() {
 }
 
 
-// ============================================================
 // RELÓGIO (CORRIGIDO - agora funciona!)
-// ============================================================
 function atualizarRelogio() {
     const horaDisplay = document.getElementById('relogio-persistente');
     if (horaDisplay) {
@@ -107,34 +101,35 @@ function atualizarRelogio() {
 }
 
 
-// ============================================================
 // MODAL DE REGISTRO MANUAL
-// ============================================================
 function abrirModalRegistro() {
     const btn = document.getElementById('btn-registrar-frequencia');
     
     if (!btn) {
-        console.error('ERRO CRÍTICO: Botão #btn-registrar-frequencia não existe no HTML!');
-        alert('Erro interno: Botão de registro não encontrado.');
+        alert('Erro: Botão não encontrado');
         return;
     }
     
     const statusAtual = btn.dataset.statusAtual; 
+    const tipoRegistro = (statusAtual === 'EM_ABERTO') ? 'saida' : 'entrada';
     
-    console.log('DEBUG JS - Status lido do HTML:', statusAtual);
-    console.log('DEBUG JS - Texto visível do botão:', btn.innerText.trim());
-
-    if (statusAtual === 'EM_ABERTO') {
-        tipoRegistroAtual = 'saida';
-    } else {
-        tipoRegistroAtual = 'entrada';
-    }
-    
-    console.log('Tipo de registro definido pelo JS:', tipoRegistroAtual);
-    
-    abrirModalConfirmacao(tipoRegistroAtual);
+    abrirModalConfirmacao(tipoRegistro);
 }
 
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
 function abrirModalConfirmacao(tipo) {
     tipoRegistroAtual = tipo;
     const agora = new Date();
@@ -180,51 +175,38 @@ function confirmarRegistro() {
         modalConcluido.style.display = 'flex';
     }
     
-    const form = document.createElement('form');
-    form.method = 'post';
-    form.style.display = 'none';
-    
     const btn = document.getElementById('btn-registrar-frequencia');
     if (!btn) {
         alert('Erro: Botão não encontrado');
         return;
     }
     
-    if (tipoRegistroAtual === 'entrada') {
-        form.action = btn.dataset.urlEntrada;
-    } else {
-        form.action = btn.dataset.urlSaida;
+    const csrfToken = getCookie('csrftoken');
+    if (!csrfToken) {
+        alert('Erro: Token CSRF não encontrado. Recarregue a página.');
+        return;
     }
+
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.style.display = 'none';
     
-    console.log('Enviando para:', form.action, 'Tipo:', tipoRegistroAtual);
+    form.action = (tipoRegistroAtual === 'entrada') 
+        ? btn.dataset.urlEntrada 
+        : btn.dataset.urlSaida;
     
-    const csrfElement = document.querySelector('[name=csrfmiddlewaretoken]');
-    if (csrfElement) {
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = 'csrfmiddlewaretoken';
-        csrfInput.value = csrfElement.value;
-        form.appendChild(csrfInput);
-    }
-    
-    const bolsistaInput = document.createElement('input');
-    bolsistaInput.type = 'hidden';
-    bolsistaInput.name = 'bolsista_id';
-    bolsistaInput.value = '1'; 
-    form.appendChild(bolsistaInput);
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = csrfToken;
+    form.appendChild(csrfInput);
     
     document.body.appendChild(form);
     form.submit();
-    
-    setTimeout(function() {
-        window.location.href = window.location.href + '?t=' + new Date().getTime();
-    }, 1500);
 }
 
 
-// ============================================================
 // SCANNER QR CODE
-// ============================================================
 function abrirScanner() {
     const modal = document.getElementById('scanner-modal');
     if (modal) {
@@ -344,14 +326,9 @@ async function onScanSuccess(decodedText) {
 }
 
 
-// ============================================================
 // INICIALIZAÇÃO (CORRIGIDO - ordem certa!)
-// ============================================================
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Inicia o relógio IMEDIATAMENTE
     atualizarRelogio();
     setInterval(atualizarRelogio, 1000);
-    
-    // 2. Verifica a localização
     verificarLocalizacao();
 });

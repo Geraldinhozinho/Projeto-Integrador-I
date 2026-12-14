@@ -9,6 +9,35 @@
 {% block main %}
 
 <div class="frequencia-page">
+    <!-- Token CSRF para requisições via JavaScript -->
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+    <!-- Exibição de mensagens do Django (feedback de ações) -->
+    {% if messages %}
+    <div class="messages-container" style="margin-bottom: 20px;">
+        {% for message in messages %}
+            {% if message.tags == 'success' %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #d4edda; border: 1px solid #c3e6cb; color: #155724;">
+                    {{ message }}
+                </div>
+            {% elif message.tags == 'error' %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24;">
+                    {{ message }}
+                </div>
+            {% elif message.tags == 'warning' %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #fff3cd; border: 1px solid #ffeaa7; color: #856404;">
+                    {{ message }}
+                </div>
+            {% else %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460;">
+                    {{ message }}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Navegação (Breadcrumb) -->
     <div class="breadcrumb">
         {% if is_supervisor and bolsista_selecionado %}
             Início > Supervisor > Frequências > {{ bolsista_selecionado.matricula }} - {{ bolsista_selecionado.nome }}
@@ -20,14 +49,13 @@
     <h1 class="frequencia-titulo">Ponto de Frequência</h1>
     <h2 class="frequencia-subtitulo">Entrada, saída e histórico pessoal</h2>
 
-    <!-- RESUMO DO MÊS -->
     <div class="resumo-container">
+        <!-- Card da Última Marcação e Ações -->
         <div class="card-ultima-marcacao">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-titulo mb-0">Última Marcação</h3>
                 
                 {% if not is_supervisor %}
-                    <!-- Botão genérico: abre o formulário para a pessoa escolher o dia -->
                     <a href="{% url 'operacional:criar_justificativa' %}" class="btn btn-sm btn-warning">
                         <i class="bi bi-plus-circle"></i> Adicionar Justificativa
                     </a>
@@ -40,10 +68,7 @@
                 {% endif %}
             </div>
         
-            <!-- RELÓGIO -->
-            <div class="hora-grande" id="relogio-persistente">--:--:--</div>
-        
-            <!-- DATA E HORÁRIOS DA ÚLTIMA MARCAÇÃO (agora à esquerda) -->
+            <!-- Informações da última marcação concluída -->
             <div style="text-align: left; margin-bottom: 15px; min-height: 40px; padding-left: 5px;">
                 {% if ultima_frequencia %}
                     <p class="data-marcacao" style="margin-bottom: 2px;">
@@ -57,39 +82,78 @@
                 {% endif %}
             </div>
         
-            <!-- ALERTA DE PENDÊNCIA -->
+            <!-- Relógio em tempo real -->
+            <div class="hora-grande" id="relogio-persistente">--:--:--</div>
+
+            <!-- Alerta: Dia já concluído -->
+            {% if registro_hoje_concluido %}
+            <div class="alert-success" style="margin-bottom: 15px; padding: 12px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 6px; text-align: left;">
+                <p style="margin: 0; color: #155724;">
+                    <i class="bi bi-check-circle-fill"></i> 
+                    <strong>Registros de hoje concluídos!</strong> Entrada: {{ registro_hoje_concluido.hora_entrada|time:"H:i" }} | Saída: {{ registro_hoje_concluido.hora_saida|time:"H:i" }}
+                </p>
+            </div>
+            {% endif %}
+        
+            <!-- Alerta: Registro em aberto (falta saída) -->
             {% if registro_hoje_em_aberto %}
             <div class="alert-warning" style="margin-bottom: 15px; text-align: left;">
                 <p>Há um registro sem saída hoje ({{ registro_hoje_em_aberto.hora_entrada|time:"H:i" }}). Avise seu supervisor se não conseguir registrar.</p>
             </div>
             {% endif %}
-        
-            <!-- BOTÕES -->
+            
+            <!-- Alerta: Justificativa pendente para hoje -->
+            {% if justificativa_pendente_hoje %}
+            <div class="alert-info" style="margin-bottom: 15px; padding: 12px; background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 6px; text-align: left;">
+                <p style="margin: 0; color: #0c5460;">
+                    <i class="bi bi-info-circle-fill"></i> 
+                    <strong>Justificativa já enviada para hoje.</strong> Aguardando análise do supervisor.
+                </p>
+            </div>
+            {% endif %}
+            
+            <!-- Botões de Ação (Apenas para bolsistas) -->
             {% if not is_supervisor %}
             <div class="acoes-marcacao" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start;">
                 
+                <!-- Botão do Scanner QR Code (controlado via JS pela geolocalização) -->
                 <button type="button" id="btn-escanear-qr" class="btn btn-primary btn-escanear-qr" 
                         data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
                         data-matricula="{{ bolsista_matricula }}"
                         style="display: none;">
                     <i class="bi bi-qr-code-scan"></i> Escanear QR Code (Ponto no Campus)
                 </button>
-        
-                <button type="button" id="btn-registrar-frequencia" onclick="abrirModalRegistro()"
-                        class="btn btn-success btn-registrar-frequencia" 
-                        data-url-entrada="{% url 'operacional:registrar_entrada' %}"
-                        data-url-saida="{% url 'operacional:registrar_saida' %}" 
-                        data-status-atual="{% if registro_hoje_em_aberto %}EM_ABERTO{% else %}CONCLUIDA{% endif %}">
-                    {% if registro_hoje_em_aberto %}
-                        Registrar Saída
-                    {% else %}
-                        Registrar Entrada
-                    {% endif %}
-                </button>
+
+                <!-- Lógica de exibição do botão principal -->
+                {% if justificativa_pendente_hoje %}
+                    <!-- Desabilitado se houver justificativa pendente -->
+                    <button type="button" class="btn btn-secondary btn-registrar-frequencia" disabled style="opacity: 0.6; cursor: not-allowed;">
+                        <i class="bi bi-file-earmark-text"></i> Registrar Entrada
+                    </button>
+                {% elif registro_hoje_concluido %}
+                    <!-- Desabilitado se o dia já estiver completo -->
+                    <button type="button" class="btn btn-secondary btn-registrar-frequencia" disabled style="opacity: 0.6; cursor: not-allowed;">
+                        <i class="bi bi-check-circle"></i> Registrar Entrada
+                    </button>
+                {% else %}
+                    <!-- Botão ativo para registrar entrada ou saída -->
+                    <button type="button" id="btn-registrar-frequencia" onclick="abrirModalRegistro()"
+                            class="btn btn-success btn-registrar-frequencia" 
+                            data-url-entrada="{% url 'operacional:registrar_entrada' %}"
+                            data-url-saida="{% url 'operacional:registrar_saida' %}" 
+                            data-status-atual="{% if registro_hoje_em_aberto %}EM_ABERTO{% else %}CONCLUIDA{% endif %}">
+                        {% if registro_hoje_em_aberto %}
+                            Registrar Saída
+                        {% else %}
+                            Registrar Entrada
+                        {% endif %}
+                    </button>
+                {% endif %}
             </div>
             {% endif %}
         </div>
 
+        <!-- Card de Resumo do Mês -->
         <div class="card-resumo-mes">
             <h3 class="card-titulo">Resumo do mês</h3>
             <div class="grid-resumo">
@@ -109,12 +173,18 @@
         </div>
     </div>
 
-    <!-- TABELA DE FREQUÊNCIAS -->
+    <!-- Tabela de Histórico de Frequências -->
     <div class="tabela-container">
         <table class="tabela-frequencia">
             <thead>
                 <tr>
-                    <th>Data</th><th>Entrada</th><th>Saída</th><th>Status</th><th>Observação</th><th>Documentos</th><th>Ações</th>
+                    <th>Data</th>
+                    <th>Entrada</th>
+                    <th>Saída</th>
+                    <th>Status</th>
+                    <th>Observação</th>
+                    <th>Documentos</th>
+                    <th>Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -123,24 +193,32 @@
                     <td>{{ freq.data|date:"d/m/Y" }}</td>
                     <td>{{ freq.hora_entrada|time:"H:i"|default:"--:--" }}</td>
                     <td>{{ freq.hora_saida|time:"H:i"|default:"--:--" }}</td>
-                    {% if freq.status %}
-                        <td><span class="etiqueta-status etiqueta-{{ freq.status|lower }}">{{ freq.get_status_display }}</span></td>
-                    {% else %}
-                        <td>-</td>
-                    {% endif %}
+                    <td>
+                        {% if freq.status %}
+                            <span class="etiqueta-status etiqueta-{{ freq.status|lower }}">{{ freq.get_status_display }}</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
                     <td>
                         {% if freq.observacao %}
                             <span class="etiqueta-observacao">{{ freq.get_observacao_display|truncatechars:30 }}</span>
-                        {% else %}-{% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
                     </td>
                     <td class="documento">
-                        {% if freq.documentos %}<a href="{{ freq.documentos.url }}" target="_blank">Anexo</a>{% else %}-{% endif %}
+                        {% if freq.documentos %}
+                            <a href="{{ freq.documentos.url }}" target="_blank">Anexo</a>
+                        {% else %}
+                            -
+                        {% endif %}
                     </td>
                     <td class="opcoes">
                         {% if freq.data in datas_com_justificativa %}
-                        <a href="{% url 'operacional:ver_justificativa' datas_com_justificativa|get_item:freq.data %}" class="btn-link">
-                            Ver Justificativa
-                        </a>
+                            <a href="{% url 'operacional:ver_justificativa' datas_com_justificativa|get_item:freq.data %}" class="btn-link">
+                                Ver Justificativa
+                            </a>
                         {% elif freq.status == 'FALTA' or freq.status == 'EM_ABERTO' %}
                             {% if not is_supervisor %}
                                 <a href="{% url 'operacional:criar_justificativa' %}" class="btn-link">Justificar</a>
@@ -149,14 +227,46 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="8" class="sem-registros">Nenhum registro encontrado neste mês.</td></tr>
+                <tr>
+                    <td colspan="7" class="sem-registros">Nenhum registro encontrado neste mês.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
 
-<!-- Modal do Scanner -->
+<!-- Modal de Confirmação de Registro -->
+<div id="modal-confirmacao" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+    <div class="modal-content" style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; width: 90%; text-align: center;">
+        <h3 style="margin-bottom: 20px; color: #2c3e50;">Confirmar Registro</h3>
+        
+        <div style="margin-bottom: 20px;">
+            <p style="margin: 5px 0;"><strong>Data:</strong> <span id="data-registro">--</span></p>
+            <p style="margin: 5px 0;"><strong>Hora:</strong> <span id="hora-registro">--</span></p>
+            <p style="margin: 5px 0;"><strong>Tipo:</strong> <span id="tipo-registro">--</span></p>
+        </div>
+        
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <button type="button" onclick="fecharModalConfirmacao()" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 10px 25px; border: none; border-radius: 4px; cursor: pointer;">
+                Cancelar
+            </button>
+            <button type="button" onclick="confirmarRegistro()" class="btn btn-success" style="background-color: #27ae60; color: white; padding: 10px 25px; border: none; border-radius: 4px; cursor: pointer;">
+                Confirmar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Sucesso (Registro Concluído) -->
+<div id="modal-concluido" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+    <div class="modal-content" style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; width: 90%; text-align: center;">
+        <h3 style="margin-bottom: 20px; color: #27ae60;">Registro Concluído!</h3>
+        <p style="color: #666;">Seu ponto foi registrado com sucesso.</p>
+    </div>
+</div>
+
+<!-- Modal do Scanner QR Code -->
 <div id="scanner-modal" class="modal-overlay modal-scanner">
     <div class="modal-content">
         <h3 class="modal-titulo">Escanear QR Code</h3>
@@ -167,7 +277,7 @@
     </div>
 </div>
 
-<!-- Scripts -->
+<!-- Scripts Externos -->
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script src="{% static 'operacional/js/frequencia.js' %}"></script>
 
