@@ -451,6 +451,7 @@ class VerJustificativaView(LoginNecessarioMixin, View):
             'bolsista': justificativa.bolsista,
             'is_supervisor': request.session.get('tipo_usuario') == 'supervisor',
             'acao_form': JustificativaAcaoForm(),
+            'url_origem': request.META.get('HTTP_REFERER', '/clockif/frequencia/'), 
         })
 
 
@@ -478,8 +479,8 @@ class ListaJustificativasSupervisorView(View):
     template_name = 'operacional/lista_justificativas_supervisor.html'
     
     def get(self, request):
-        if not request.user.is_staff:
-            return redirect('operacional:frequencia')  
+        if request.session.get('tipo_usuario') != 'supervisor':
+            return redirect('operacional:frequencia') 
         
         justificativas = Justificativa.objects.select_related('bolsista', 'frequencia').all()
         status_filtro = request.GET.get('status', 'PENDENTE')
@@ -492,11 +493,11 @@ class ListaJustificativasSupervisorView(View):
             'status_filtro': status_filtro,
         })
 
-
-class AprovarRejeitarJustificativaView(View):
+class AprovarRejeitarJustificativaView(LoginNecessarioMixin, View):
     @method_decorator(require_POST)
     def post(self, request, justificativa_pk):
-        if not request.user.is_staff:
+        if request.session.get('tipo_usuario') != 'supervisor':
+            messages.error(request, 'Acesso restrito a supervisores.')
             return redirect('operacional:frequencia')  
         
         justificativa = get_object_or_404(Justificativa, pk=justificativa_pk)
@@ -517,11 +518,8 @@ class AprovarRejeitarJustificativaView(View):
                 justificativa.save()
             messages.warning(request, f'Justificativa de {justificativa.bolsista.nome} rejeitada.')
         
-        if justificativa.frequencia:
-            return redirect('operacional:ver_justificativa', frequencia_pk=justificativa.frequencia.pk)  
-        return redirect('operacional:frequencia')  
-
-
+        return redirect('operacional:lista_justificativas_bolsista', bolsista_id=justificativa.bolsista.id)
+    
 # QR CODE
 class MonitorQRCodeView(TemplateView):
     template_name = 'operacional/monitor_qrcode.html'

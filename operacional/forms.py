@@ -76,7 +76,7 @@ class JustificativaAcaoForm(forms.Form):
             'class': 'form-control',
             'placeholder': 'Ex.: Documento ilegível, prazo fora do permitido...'
         }),
-        required=False,
+        required=True,
         label='Motivo da Rejeição'
     )
     
