@@ -30,13 +30,23 @@
                 <img src="{% static 'img/calendar_dark.svg' %}" alt="" class="icone">
                 Minha agenda
             </button>
-    
-            <button type="button" class="btn-adicionar">
-                <a href="{% url 'operacional:adicionar-minhas_tarefas'  %}" >
+            
+            {% if tipo == 'projeto' %}
+                <a href="{% url 'operacional:adicionar-minhas_tarefas' %}?tipo=projeto&objeto_id={{ objeto.id }}"
+                class="btn-adicionar">
+
                     <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
-                    Adicionar Tarefa ao projeto
+                    Adicionar Tarefa ao Projeto
                 </a>
-            </button>
+
+            {% elif tipo == 'bolsa' %}
+                <a href="{% url 'operacional:adicionar-minhas_tarefas' %}?tipo=bolsa&objeto_id={{ objeto.id }}"
+                class="btn-adicionar">
+
+                    <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+                    Adicionar Tarefa de Bolsa
+                </a>
+            {% endif %}
         </div>
     </div>
 

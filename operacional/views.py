@@ -713,6 +713,7 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
 
 
 
+
 class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
     model = TarefaBolsista
     template_name = 'operacional/detalhes_minhas_tarefas.html'
@@ -730,6 +731,8 @@ class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
             return TarefaBolsista.objects.filter(
                 bolsista_id=usuario_id,
                 projeto_id=objeto_id,
+                projeto__participacoes__bolsista_id=usuario_id,
+                projeto__participacoes__ativo=True,
                 bolsa__isnull=True
             ).select_related(
                 'projeto',
@@ -754,7 +757,34 @@ class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['tipo'] = self.request.GET.get('tipo')
+
+        usuario_id = self.request.session.get('usuario_id')
+        tipo = self.request.GET.get('tipo')
+        objeto_id = self.kwargs.get('objeto_id')
+
+        context['tipo'] = tipo
+
+        if tipo == 'bolsa':
+            vinculo = get_object_or_404(
+                VinculoBolsistaBolsa.objects.select_related('bolsa'),
+                bolsista_id=usuario_id,
+                bolsa_id=objeto_id,
+                ativo=True,
+                bolsa__ativo=True
+            )
+
+            context['objeto'] = vinculo.bolsa
+
+        elif tipo == 'projeto':
+            participacao = get_object_or_404(
+                ParticipacaoProjeto.objects.select_related('projeto'),
+                bolsista_id=usuario_id,
+                projeto_id=objeto_id,
+                ativo=True
+            )
+
+            context['objeto'] = participacao.projeto
+
         return context
 
 class AdicionarTarefasView(CreateView):
@@ -771,6 +801,7 @@ class AdicionarTarefasView(CreateView):
         )
 
         kwargs['bolsista'] = bolsista
+        kwargs['tipo'] = self.request.GET.get('tipo', 'projeto')
 
         return kwargs
     
@@ -779,14 +810,41 @@ class AdicionarTarefasView(CreateView):
             matricula=self.request.user.username
         )
 
-        # Bolsista que criou a tarefa
+        tipo = self.request.GET.get('tipo')
+
+        form.instance.bolsista = bolsista
         form.instance.criado_por_bolsista = bolsista
 
-        # Bolsista para quem a tarefa foi atribuída
-        form.instance.bolsista = bolsista
+        if tipo == 'bolsa':
+            vinculo = VinculoBolsistaBolsa.objects.filter(
+                bolsista=bolsista,
+                ativo=True,
+                bolsa__ativo=True
+            ).select_related('bolsa').first()
+
+            if not vinculo:
+                form.add_error(
+                    None,
+                    'Você não possui uma bolsa ativa vinculada.'
+                )
+                return self.form_invalid(form)
+
+            form.instance.bolsa = vinculo.bolsa
+            form.instance.projeto = None
+
+        elif tipo == 'projeto':
+            form.instance.bolsa = None
 
         return super().form_valid(form)
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
 
+        context['tipo'] = self.request.GET.get('tipo', 'projeto')
+
+        return context
+    
+    
 class MinhaAgendaView(LoginNecessarioMixin, ListView):
     model = AgendaBolsista
     template_name = 'operacional/minha_agenda.html'
