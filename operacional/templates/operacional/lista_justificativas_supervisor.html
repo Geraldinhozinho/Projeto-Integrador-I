@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/frequencia.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="frequencia-page">
+    <!-- Mensagens de feedback -->
+    {% if messages %}
+    <div class="messages-container" style="margin-bottom: 20px;">
+        {% for message in messages %}
+            {% if message.tags == 'success' %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #d4edda; border: 1px solid #c3e6cb; color: #155724;">
+                    {{ message }}
+                </div>
+            {% elif message.tags == 'error' %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24;">
+                    {{ message }}
+                </div>
+            {% elif message.tags == 'warning' %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #fff3cd; border: 1px solid #ffeaa7; color: #856404;">
+                    {{ message }}
+                </div>
+            {% else %}
+                <div class="alert" style="padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460;">
+                    {{ message }}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="breadcrumb">
+        Inicio > Supervisor > Justificativas
+    </div>
+
+    <h1 class="frequencia-titulo">Justificativas de Todos os Bolsistas</h1>
+    <h2 class="frequencia-subtitulo">Gerenciamento geral de justificativas</h2>
+
+    <!-- Filtro por Status -->
+    <div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+
+        {% if status_filtro == 'TODAS' %}
+            <a href="?status=TODAS" class="btn btn-primary" style="padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Todas
+            </a>
+        {% else %}
+            <a href="?status=TODAS" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Todas
+            </a>
+        {% endif %}
+
+        {% if status_filtro == 'PENDENTE' %}
+            <a href="?status=PENDENTE" class="btn btn-primary" style="padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Pendentes
+            </a>
+        {% else %}
+            <a href="?status=PENDENTE" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Pendentes
+            </a>
+        {% endif %}
+
+        {% if status_filtro == 'APROVADA' %}
+            <a href="?status=APROVADA" class="btn btn-primary" style="padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Aprovadas
+            </a>
+        {% else %}
+            <a href="?status=APROVADA" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Aprovadas
+            </a>
+        {% endif %}
+
+        {% if status_filtro == 'REJEITADA' %}
+            <a href="?status=REJEITADA" class="btn btn-primary" style="padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Rejeitadas
+            </a>
+        {% else %}
+            <a href="?status=REJEITADA" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                Rejeitadas
+            </a>
+        {% endif %}
+
+    </div>
+
+    <div class="tabela-container">
+        <table class="tabela-frequencia">
+            <thead>
+                <tr>
+                    <th>Bolsista</th>
+                    <th>Periodo da Ausencia</th>
+                    <th>Motivo</th>
+                    <th>Status</th>
+                    <th>Frequencia Vinculada</th>
+                    <th>Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for justificativa in justificativas %}
+                <tr>
+                    <td>{{ justificativa.bolsista.nome }}</td>
+                    <td>
+                        <strong>{{ justificativa.data_inicio|date:"d/m/Y" }}</strong>
+                        {% if justificativa.data_final != justificativa.data_inicio %}
+                            <br><small style="color: #666;">ate {{ justificativa.data_final|date:"d/m/Y" }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ justificativa.get_motivo_display }}</td>
+                    <td>
+                        <span class="etiqueta-status etiqueta-{{ justificativa.status|lower }}">
+                            {{ justificativa.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if justificativa.frequencia %}
+                            {{ justificativa.frequencia.data|date:"d/m/Y" }}
+                        {% else %}
+                            <span style="color: #999;">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="opcoes">
+                        {% if justificativa.frequencia %}
+                            <a href="{% url 'operacional:ver_justificativa' justificativa.frequencia.pk %}" class="btn-link">
+                                Ver Detalhes
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    {% if status_filtro != 'TODAS' %}
+                        <td colspan="6" class="sem-registros">
+                            Nenhuma justificativa encontrada com o filtro selecionado.
+                        </td>
+                    {% else %}
+                        <td colspan="6" class="sem-registros">
+                            Nenhuma justificativa encontrada.
+                        </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-actions" style="margin-top: 30px; display: flex; justify-content: flex-start;">
+        <a href="{% url 'operacional:meus_bolsistas' %}" class="btn btn-secondary" style="background-color: #95a5a6; color: white; padding: 10px 25px; border: none; border-radius: 4px; text-decoration: none; font-weight: bold;">
+            Voltar para Meus Bolsistas
+        </a>
+    </div>
+</div>
+{% endblock %}
