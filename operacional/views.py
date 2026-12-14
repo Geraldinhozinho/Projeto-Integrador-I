@@ -395,19 +395,21 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
             data_final = form.cleaned_data['data_final']
             frequencia_vinculada = None
             data_atual = data_inicio
+            
             while data_atual <= data_final:
-                freq, created = Frequencia.objects.get_or_create(
-                    bolsista=bolsista,
-                    data=data_atual,
-                    defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
-                )
-                if not created:
-                    freq.status = 'FALTA'
-                    freq.observacao = 'JUSTIFICADA'
-                    freq.save()
-                
-                if frequencia_vinculada is None:
-                    frequencia_vinculada = freq
+                if data_atual.weekday() < 5:
+                    freq, created = Frequencia.objects.get_or_create(
+                        bolsista=bolsista,
+                        data=data_atual,
+                        defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
+                    )
+                    if not created:
+                        freq.status = 'FALTA'
+                        freq.observacao = 'JUSTIFICADA'
+                        freq.save()
+                    
+                    if frequencia_vinculada is None:
+                        frequencia_vinculada = freq
                 
                 data_atual += timedelta(days=1)
             
@@ -434,8 +436,7 @@ class CriarJustificativaView(LoginNecessarioMixin, View):
                 return render(request, self.template_name, {'form': form})
         
         messages.error(request, 'Por favor, corrija os erros no formulário.')
-        return render(request, self.template_name, {'form': form})
-    
+        return render(request, self.template_name, {'form': form})  
 class VerJustificativaView(LoginNecessarioMixin, View):
     template_name = 'operacional/ver_justificativa.html'
     
@@ -505,11 +506,22 @@ class AprovarRejeitarJustificativaView(LoginNecessarioMixin, View):
         
         if acao == 'aprovar':
             justificativa.validar_justificativa(aprovado=True)
-            if justificativa.frequencia:
-                justificativa.frequencia.status = 'JUSTIFICADA'
-                justificativa.frequencia.save()
-            messages.success(request, f'Justificativa de {justificativa.bolsista.nome} aprovada.')
             
+            if justificativa.frequencia:
+                from datetime import timedelta
+                data_atual = justificativa.data_inicio
+                while data_atual <= justificativa.data_final:
+                    if data_atual.weekday() < 5:
+                        Frequencia.objects.filter(
+                            bolsista=justificativa.bolsista,
+                            data=data_atual
+                        ).update(
+                            status='JUSTIFICADA',
+                            observacao='JUSTIFICADA'
+                        )
+                    data_atual += timedelta(days=1)
+            
+            messages.success(request, f'Justificativa de {justificativa.bolsista.nome} aprovada.')
         elif acao == 'rejeitar':
             justificativa.validar_justificativa(aprovado=False)
             motivo_rejeicao = request.POST.get('motivo_rejeicao', '')

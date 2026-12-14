@@ -503,3 +503,64 @@
     font-weight: bold; 
     color: var(--orange);
 }
+
+/* CORES ESPECÍFICAS POR STATUS */
+
+.etiqueta-concluida {
+    background-color: var(--green-4);
+    border-color: var(--green);
+    color: #155724;
+}
+
+.etiqueta-assinada {
+    background-color: var(--green-4);
+    border-color: var(--green);
+    color: #155724;
+}
+
+.etiqueta-em_aberto {
+    background-color: var(--yellow-4, #fff3cd);
+    border-color: var(--orange, #ffc107);
+    color: #856404;
+}
+
+.etiqueta-falta {
+    background-color: var(--red-4);
+    border-color: var(--red);
+    color: #721c24;
+}
+
+.etiqueta-pendente {
+    background-color: #fff3cd;
+    border-color: var(--orange, #fd7e14);
+    color: #856404;
+}
+
+.etiqueta-fim_de_semana {
+    background-color: var(--white-3);
+    border-color: var(--grey-2);
+    color: var(--grey-2);
+}
+
+.etiqueta-justificada {
+    background-color: #fff3cd;
+    border-color: #ffc107;     
+    color: #856404;            
+}
+.etiqueta-aprovada {
+    background-color: var(--green-4, #d4edda);
+    border-color: var(--green, #27ae60);
+    color: #155724;
+}
+
+.etiqueta-rejeitada {
+    background-color: var(--red-4, #f8d7da);
+    border-color: var(--red, #e74c3c);
+    color: #721c24;
+}
+
+.etiqueta-pendente {
+    background-color: #fff3cd;
+    border-color: #ffc107;
+    color: #856404;
+}
