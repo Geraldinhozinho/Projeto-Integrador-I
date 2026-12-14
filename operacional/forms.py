@@ -82,27 +82,27 @@ class JustificativaAcaoForm(forms.Form):
     
 
 class NovaTarefaForm(forms.ModelForm):
-    def __init__(self, *args, bolsista=None, tipo=None, **kwargs):
+
+    def __init__(self, *args, bolsista=None, tipo=None, projeto=None, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Bolsa: o projeto não será preenchido pelo formulário.
         if tipo == 'bolsa':
             self.fields['projeto'].required = False
             self.fields['projeto'].widget = forms.HiddenInput()
 
-        # Projeto: mostrar somente os projetos em que o bolsista participa.
         elif tipo == 'projeto':
             self.fields['projeto'].required = True
 
-            if bolsista:
-                projetos_ids = ParticipacaoProjeto.objects.filter(
-                    bolsista=bolsista,
-                    ativo=True
-                ).values_list('projeto_id', flat=True)
-
+            if projeto:
                 self.fields['projeto'].queryset = Projeto.objects.filter(
-                    id__in=projetos_ids
+                    id=projeto.id
                 )
+
+                self.fields['projeto'].initial = projeto
+
+                # Impede que o usuário troque o projeto selecionado.
+                self.fields['projeto'].disabled = True
+
             else:
                 self.fields['projeto'].queryset = Projeto.objects.none()
 
@@ -131,17 +131,20 @@ class NovaTarefaForm(forms.ModelForm):
         widgets = {
             'titulo': forms.TextInput(attrs={'class': 'form-control'}),
             'projeto': forms.Select(attrs={'class': 'form-control'}),
-            'descricao': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+            'descricao': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 4
+            }),
             'data_limite': forms.DateTimeInput(attrs={
                 'type': 'datetime-local',
                 'class': 'form-control'
             }),
             'prioridade': forms.Select(attrs={'class': 'form-control'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
-            'anexo': forms.ClearableFileInput(attrs={'class': 'form-control-file'}),
+            'anexo': forms.ClearableFileInput(attrs={
+                'class': 'form-control-file'
+            }),
         }
-
-
     
     
     

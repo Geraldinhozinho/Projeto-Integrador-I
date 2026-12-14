@@ -20,7 +20,12 @@
 
     <div class="agenda-header">
         <div>
-            <h1>Nova Tarefa</h1>
+            {% if tipo == 'bolsa' %}
+                <h1>Nova Tarefa de Bolsa - Setor {{ setor.nome }}</h1>
+
+            {% elif tipo == 'projeto' %}
+                <h1>Nova Tarefa de Projeto - {{ projeto.nome }}</h1>
+            {% endif %}
         </div>
     </div>
 
@@ -31,6 +36,7 @@
         <div class="form-container">
             {% csrf_token %}
             <input type="hidden" name="tipo" value="{{ tipo }}">
+            <input type="hidden" name="objeto_id" value="{{ objeto_id }}">  
             <div class="form-row">
                 <div class="form-group">
                     <div>
