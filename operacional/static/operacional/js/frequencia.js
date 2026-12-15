@@ -8,8 +8,8 @@ let userLat = null;
 let userLon = null;
 
 // Coordenadas do IFRN Campus Pau dos Ferros
-const IFRN_LAT = -6.145991114657545;
-const IFRN_LON = -38.20458903222888;
+const IFRN_LAT = -6.146033783335836;
+const IFRN_LON = -38.204406642013566;
 const MAX_DISTANCIA_KM = 5.0;
 
 

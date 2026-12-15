@@ -32,6 +32,7 @@ urlpatterns = [
     
     path("monitor-qrcode/", views.MonitorQRCodeView.as_view(), name="monitor_qrcode"),
     path("registrar-ponto-qr/", views.RegistrarPontoQRView.as_view(), name="registrar_ponto_qr"),
+    path("autenticar-ponto/", views.AutenticarPontoView.as_view(), name="autenticar_ponto"),
     
     path("comprovantes/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais"),
     path("comprovantes/<int:bolsista_id>/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais_bolsista"),
