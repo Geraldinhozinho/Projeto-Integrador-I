@@ -1175,6 +1175,14 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
                     'CONCLUIDA': 'concluida',
                     'CANCELADA': 'cancelada',
                 }.get(tarefa.status, 'pendente')
+                
+                if tarefa.bolsa:
+                    origem_nome = tarefa.bolsa.titulo
+                    bolsista = Bolsista.objects.get(pk=tarefa.bolsista_id)
+                    setor_nome = bolsista.setor.nome if bolsista.setor else ''
+                else:
+                    origem_nome = f'Projeto:{tarefa.projeto.nome}'
+                    setor_nome = ''
 
                 tarefas_por_dia[data_tarefa].append({
                     'titulo': tarefa.titulo,
@@ -1182,6 +1190,8 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
                     'hora': data_limite.time(),
                     'status': status,
                     'origem': 'tarefa',
+                    'origem_nome': origem_nome,
+                    'setor_nome': setor_nome,
                 })
 
         for itens in tarefas_por_dia.values():
