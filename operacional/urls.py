@@ -27,7 +27,8 @@ urlpatterns = [
     path("justificativa/aprovar/<int:justificativa_pk>/", views.AprovarRejeitarJustificativaView.as_view(), name="aprovar_rejeitar_justificativa"),
 
     path("minhas-tarefas/", views.MinhasTarefasView.as_view(), name="minhas_tarefas"),
-    # path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
+    path('tarefa/<int:pk>/', views.DetalharTarefaProjetoView.as_view(), name='detalhar_tarefa_projeto'),
+    path('detalhar-tarefa-bolsa/<int:pk>/', views.DetalharTarefaBolsaView.as_view(), name='detalhar_tarefa_bolsa'),
     path("detalhes-minhas-tarefas/<int:objeto_id>/", views.DetalhesMinhasTarefasView.as_view(), name="detalhes_minhas_tarefas"),
     path("adicionar-minhas-tarefas/", views.AdicionarTarefasView.as_view(), name="adicionar-minhas_tarefas"),
 

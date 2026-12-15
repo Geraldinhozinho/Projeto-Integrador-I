@@ -153,7 +153,7 @@
 
 .dados-content {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 5%;
     padding: 32px 5%;
     min-height: 115px;
@@ -179,6 +179,33 @@
     color: #222;
 }
 
+
+.dado-item-descricao {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 6px;
+    gap: 3px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.dado-item-descricao span {
+    display: block;
+    font-size: 14px;
+    color: #222;
+    width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+}
+
+.dados-content-descricao {
+    
+    padding: 32px 5%;
+    min-height: 115px;
+    align-items: center;
+}
 /* Aba visão geral */
 
 .projeto-tab {
@@ -481,3 +508,60 @@
     height: 18px;
     color: yellow;
 }
+
+
+
+
+.status-pendente {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--yellow);
+    border: 1px solid var(--yellow-2);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+    text-align: center;
+}
+
+.status-concluida {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--green-4);
+    border: 1px solid var(--green);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+    text-align: center;
+
+}
+
+
+.status-cancelada {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--red-3);
+    border: 1px solid var(--red);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+    text-align: center;
+
+}
+
+.status-em-andamento {
+    color: var(--black-3);
+    font-weight: bold;
+    background-color: var(--blue-2);
+    border: 1px solid var(--blue);
+    width: 50%;
+    padding: 3px;
+    border-radius: 8px;
+    justify-content: center;
+    text-align: center;
+
+}
+
+ 
