@@ -2,6 +2,8 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.contrib.auth import get_user_model
+
+
 class Setor(models.Model):
     """Setor da organização onde bolsistas e supervisores atuam"""
     nome = models.CharField(max_length=100)
@@ -43,21 +45,17 @@ class Supervisor(models.Model):
     email = models.EmailField()
     ativo = models.BooleanField(default=True)
     
-    # Flags para identificar tipo de supervisor
     is_supervisor_geral_bolsa = models.BooleanField(default=False, help_text="Supervisor geral que gerencia todos os setores e supervisores de bolsa")
     is_supervisor_geral_projeto = models.BooleanField(default=False, help_text="Supervisor geral que cadastra projetos e responsáveis")
     
-    # Vínculo com setor (apenas para supervisor comum de bolsa)
     setor = models.ForeignKey(Setor, on_delete=models.PROTECT, related_name='supervisores', null=True, blank=True, help_text="Setor do supervisor comum de bolsa")
 
     def clean(self):
         super().clean()
-        # Supervisor comum de bolsa deve ter setor
         if not self.is_supervisor_geral_bolsa and not self.is_supervisor_geral_projeto:
             if not self.setor:
                 raise ValidationError({'setor': 'Supervisor comum deve ter um setor vinculado.'})
         
-        # Supervisor geral não deve ter setor específico
         if self.is_supervisor_geral_bolsa or self.is_supervisor_geral_projeto:
             if self.setor:
                 raise ValidationError({'setor': 'Supervisor geral não deve ter setor específico.'})
@@ -77,7 +75,6 @@ class Bolsista(models.Model):
     nome = models.CharField(max_length=100, default="Bolsista")
     """Bolsista que pode participar de bolsas e/ou projetos"""
     matricula = models.IntegerField()
-    # Vínculo com setor (para bolsistas de bolsa)
     setor = models.ForeignKey(Setor, on_delete=models.CASCADE, related_name="bolsistas", null=True, blank=True)
     cadastrado_por = models.ForeignKey(Supervisor, on_delete=models.SET_NULL, related_name="bolsistas_cadastrados", null=True, blank=True)
     ativo = models.BooleanField(default=True)
@@ -147,7 +144,6 @@ class Projeto(models.Model):
     data_fim = models.DateField()
     status_do_projeto = models.CharField(max_length=50, default='EM_ANDAMENTO', choices=choices)
 
-    # Responsáveis pelo projeto (supervisores gerais ou comuns)
     responsaveis = models.ManyToManyField( Supervisor, related_name='projetos_responsaveis', through='VinculoSupervisorProjeto')
 
     def __str__(self):
@@ -170,14 +166,13 @@ class ParticipacaoProjeto(models.Model):
 
     def clean(self):
         super().clean()
-        # Bolsista remunerado em projeto não pode ter bolsa ativa
         if self.tipo == 'REMUNERADO' and self.ativo:
             if self.bolsista.tem_bolsa_ativa():
                 raise ValidationError({
                     'bolsista': 'Bolsista remunerado em projeto não pode ter vínculo ativo com bolsa.'
                 })
             if self.tipo == 'VOLUNTARIO' and self.remuneracao:
-                self.remuneracao = None  # Remove remuneração se for voluntário
+                self.remuneracao = None   
 
     def __str__(self):
         return f'{self.bolsista} - {self.projeto}'   
@@ -254,11 +249,9 @@ class Frequencia(models.Model):
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='EM_ABERTO')
     documentos = models.FileField(upload_to='documentos_frequencia/', null=True, blank=True)
     
-    # Vínculo com bolsista
     bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, 
         related_name='frequencias')
     
-    # Vínculo com bolsa OU projeto (um deles obrigatório)
     bolsa = models.ForeignKey(Bolsa, on_delete=models.CASCADE, 
         related_name='frequencias', null=True, blank=True)
     projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, 
@@ -268,7 +261,6 @@ class Frequencia(models.Model):
     
     class Meta:
         ordering = ['-data']
-        # Um bolsista pode ter frequência de bolsa E de projeto no mesmo dia
         unique_together = ['bolsista', 'data', 'bolsa', 'projeto'] 
 
     def __str__(self):
@@ -277,13 +269,11 @@ class Frequencia(models.Model):
 
     def clean(self):
         super().clean()
-        # Deve ter exatamente um vínculo (bolsa OU projeto)
         if not self.bolsa and not self.projeto:
             raise ValidationError('A frequência deve estar vinculada a uma bolsa ou projeto.')
         if self.bolsa and self.projeto:
             raise ValidationError('A frequência não pode estar vinculada a ambos (bolsa e projeto).')
         
-        # Verifica se o bolsista tem vínculo ativo com a bolsa/projeto
         if self.bolsa:
             if not VinculoBolsistaBolsa.objects.filter(
                 bolsista=self.bolsista, bolsa=self.bolsa, ativo=True
@@ -305,18 +295,14 @@ class Frequencia(models.Model):
         hoje = agora_local.date()
         agora = agora_local.time()
 
-        # Verifica se token já foi usado
         if token and Frequencia.objects.filter(token_qr=token).exists():
             return None, "Este QR Code já foi utilizado."
 
-        # Determina se é bolsa ou projeto
         bolsa = origem if isinstance(origem, Bolsa) else None
         projeto = origem if isinstance(origem, Projeto) else None
 
-        # Busca frequência do dia para este vínculo específico
         freq_hoje = Frequencia.objects.filter(bolsista=bolsista, data=hoje, bolsa=bolsa, projeto=projeto).first()
 
-        # Primeira entrada do dia para este vínculo
         if not freq_hoje:
             self.bolsista = bolsista
             self.data = hoje
@@ -329,7 +315,6 @@ class Frequencia(models.Model):
             self.save()
             return self, "Entrada registrada com sucesso!"
         
-        # Se está pendente, registra entrada
         elif freq_hoje.status == 'PENDENTE':
             freq_hoje.hora_entrada = agora
             freq_hoje.status = 'EM_ABERTO'
@@ -338,7 +323,6 @@ class Frequencia(models.Model):
             freq_hoje.save()
             return freq_hoje, "Entrada registrada com sucesso!"
         
-        # Se está em aberto, registra saída
         elif freq_hoje.status == 'EM_ABERTO':
             freq_hoje.hora_saida = agora
             freq_hoje.status = 'CONCLUIDA'
@@ -358,7 +342,6 @@ class Frequencia(models.Model):
         self.status = 'CONCLUIDA'
         self.save()
 
-        # Registra no histórico
         Historico.objects.create(
             frequencia=self,
             usuario_responsavel=supervisor.nome,
@@ -374,7 +357,6 @@ class Frequencia(models.Model):
     def pode_ser_assinada(self):
         """Verifica se frequência pode ser assinada (apenas no dia 1 do mês seguinte)"""
         hoje = timezone.localdate()
-        # Só pode assinar no dia 1 do mês seguinte ao da frequência
         if self.data.month == 12:
             proximo_mes_primeiro_dia = self.data.replace(year=self.data.year + 1, month=1, day=1)
         else:
@@ -421,7 +403,6 @@ class Justificativa(models.Model):
         self.status = 'APROVADA' if aprovado else 'REJEITADA'
         self.save()
         
-        # Se aprovada e vinculada a frequência, atualiza observação
         if aprovado and self.frequencia:
             self.frequencia.observacao = 'JUSTIFICADA'
             self.frequencia.save()
@@ -473,14 +454,11 @@ class TarefaBolsista(models.Model):
     anexo = models.FileField(upload_to='tarefas_bolsista/', null=True, blank=True)
     criado_por_bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, null=True, blank=True,related_name='tarefas_criadas')  
     
-    # Quem criou a tarefa
     supervisores = models.ManyToManyField(Supervisor, related_name='tarefas_criadas_bolsista', blank=True)
     
-    # Para quem é a tarefa
     bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, 
         related_name='tarefas')
     
-    # Projeto vinculado (obrigatório se o supervisor for de projeto)
     projeto = models.ForeignKey('Projeto', on_delete=models.CASCADE, 
         null=True, blank=True, related_name='tarefas')
 
@@ -502,17 +480,14 @@ class TarefaBolsista(models.Model):
         sup = self.supervisor
         bolsista_alvo = self.bolsista
         
-        # 1. Supervisor geral de bolsa: pode para qualquer bolsista
         if sup.is_supervisor_geral_bolsa:
             return True, ''
         
-        # 2. Supervisor comum de bolsa: só pode para bolsistas do seu setor
         if sup.is_supervisor_comum_bolsa():
             if bolsista_alvo.setor != sup.setor:
                 return False, 'Supervisor comum só pode atribuir tarefas para bolsistas do seu setor.'
             return True, ''
         
-        # 3. Supervisor geral de projeto: só para bolsistas do projeto vinculado
         if sup.is_supervisor_geral_projeto:
             if not self.projeto:
                 return False, 'Supervisor geral de projeto deve vincular a tarefa a um projeto.'
@@ -522,16 +497,15 @@ class TarefaBolsista(models.Model):
                 return False, 'Bolsista não participa deste projeto.'
             return True, ''
         
-        # 4. Supervisor comum de projeto (responsável): só para bolsistas do projeto vinculado
         if sup.is_supervisor_comum_projeto():
             if not self.projeto:
                 return False, 'Responsável do projeto deve vincular a tarefa a um projeto.'
-            # Verifica se é responsável do projeto
+
             if not VinculoSupervisorProjeto.objects.filter(
                 supervisor=sup, projeto=self.projeto
             ).exists():
                 return False, 'Supervisor não é responsável deste projeto.'
-            # Verifica se bolsista participa do projeto
+
             if not ParticipacaoProjeto.objects.filter(
                 bolsista=bolsista_alvo, projeto=self.projeto, ativo=True
             ).exists():
@@ -566,13 +540,10 @@ class TarefaSupervisor(models.Model):
     prioridade = models.CharField(max_length=10, choices=PRIORIDADE_CHOICES, default='MEDIA')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDENTE')
     
-    # Quem criou a tarefa (supervisor geral)
     supervisor_geral = models.ForeignKey(Supervisor, on_delete=models.CASCADE, related_name='tarefas_criadas_supervisor')
     
-    # Para quem é a tarefa (supervisor destinatário)
     supervisor_destinatario = models.ForeignKey(Supervisor, on_delete=models.CASCADE, related_name='tarefas_recebidas')
     
-    # Projeto vinculado (obrigatório se o criador for supervisor geral de projeto)
     projeto = models.ForeignKey('Projeto', on_delete=models.CASCADE, null=True, blank=True, related_name='tarefas_supervisor')
 
     def __str__(self):
@@ -591,19 +562,15 @@ class TarefaSupervisor(models.Model):
         sup_geral = self.supervisor_geral
         destinatario = self.supervisor_destinatario
         
-        # Não pode atribuir tarefa para si mesmo
         if sup_geral == destinatario:
             return False, 'Um supervisor não pode atribuir tarefa para si mesmo.'
         
-        # 1. Supervisor geral de bolsa: pode para qualquer supervisor
         if sup_geral.is_supervisor_geral_bolsa:
             return True, ''
         
-        # 2. Supervisor geral de projeto: apenas para responsáveis do projeto vinculado
         if sup_geral.is_supervisor_geral_projeto:
             if not self.projeto:
                 return False, 'Supervisor geral de projeto deve vincular a tarefa a um projeto.'
-            # Verifica se o destinatário é responsável do projeto
             if not VinculoSupervisorProjeto.objects.filter(
                 supervisor=destinatario, projeto=self.projeto
             ).exists():

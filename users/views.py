@@ -1,13 +1,14 @@
-from django.views.generic import FormView, RedirectView
-from django.contrib.auth import get_user_model, login
-from django.urls import reverse_lazy
 
-from suapy import autenticar, SuapAuthError, SuapError
 
 from operacional.models import Bolsista, Supervisor, Setor
+from django.views.generic import FormView, RedirectView
 from .forms import LoginForm
+
+from django.urls import reverse_lazy
 from .test_credentials import SUPERVISORES_TESTE
 
+from django.contrib.auth import get_user_model, login
+from suapy import autenticar, SuapAuthError, SuapError
 
 User = get_user_model()
 
@@ -103,10 +104,8 @@ class SupervisorTesteLoginView(FormView):
             form.add_error(None, "Matrícula ou senha inválidas.")
             return self.form_invalid(form)
 
-        # 2. Busca ou cria o supervisor no banco
         supervisor = self._buscar_ou_criar_supervisor(matricula, dados)
 
-        # 3. Cria/atualiza o User do Django (só para sessão)
         usuario, criado = User.objects.get_or_create(username=matricula)
         usuario.first_name = dados["nome"]
         usuario.email = dados["email"]
@@ -114,15 +113,12 @@ class SupervisorTesteLoginView(FormView):
             usuario.set_unusable_password()
         usuario.save()
 
-        # 4. Atualiza dados do supervisor com os dados do teste
         supervisor.nome = dados["nome"]
         supervisor.email = dados["email"]
         supervisor.save()
 
-        # 5. Faz o login
         login(self.request, usuario, backend="django.contrib.auth.backends.ModelBackend")
 
-        # 6. Guarda informações na sessão
         self.request.session["tipo_usuario"] = "supervisor"
         self.request.session["usuario_id"] = supervisor.id
 
@@ -142,7 +138,6 @@ class SupervisorTesteLoginView(FormView):
         if supervisor:
             return supervisor
 
-        # Supervisor comum precisa de setor; geral não
         setor = None
         if dados["tipo"] == "comum":
             setor, _ = Setor.objects.get_or_create(nome="Setor Padrão (Teste)")
