@@ -289,8 +289,8 @@
 .status-em-andamento {
     color: var(--black-3);
     font-weight: bold;
-    background-color: var(--white);
-    border: 1px solid var(--black-3);
+    background-color: var(--blue-2);
+    border: 1px solid var(--blue);
     width: 50%;
     padding: 3px;
     border-radius: 8px;
@@ -300,7 +300,7 @@
 
 .detalhar{
     color: var(--black-3);
-    padding: 3px 10px;
+    padding: 3px 20px;
     border: var(--borda-grey);
     background-color: var(--white-3);
     border-radius: 8px;

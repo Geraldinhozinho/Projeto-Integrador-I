@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista
 
 class JustificativaForm(forms.ModelForm):
@@ -107,6 +108,23 @@ class NovaTarefaForm(forms.ModelForm):
                 self.fields['projeto'].queryset = Projeto.objects.none()
                 
         self.fields['data_limite'].required = True
+    
+    def clean_data_limite(self):
+        data_limite = self.cleaned_data.get('data_limite')
+
+        if data_limite:
+            if timezone.is_naive(data_limite):
+                data_limite = timezone.make_aware(
+                    data_limite,
+                    timezone.get_current_timezone()
+                )
+
+            if data_limite.date() < timezone.localdate():
+                raise forms.ValidationError(
+                    'A data limite não pode ser anterior ao dia atual.'
+                )
+
+        return data_limite
 
     class Meta:
         model = TarefaBolsista
@@ -137,11 +155,13 @@ class NovaTarefaForm(forms.ModelForm):
                 'class': 'form-control',
                 'rows': 4
             }),
-            'data_limite': forms.DateTimeInput(attrs={
-                'type': 'datetime-local',
-                'class': 'form-control',
-                'required': True
-            }),
+            'data_limite': forms.DateTimeInput(
+                format='%Y-%m-%dT%H:%M',
+                attrs={
+                    'type': 'datetime-local',
+                    'class': 'form-control'
+                }
+            ),
             'prioridade': forms.Select(attrs={'class': 'form-control'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
             'anexo': forms.ClearableFileInput(attrs={

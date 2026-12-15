@@ -713,7 +713,16 @@ class RelatorioFrequenciaView(LoginNecessarioMixin, View):
         })
 
 
+def atualizar_status_tarefas(bolsista_id):
+    agora = timezone.now()
 
+    TarefaBolsista.objects.filter(
+        bolsista_id=bolsista_id,
+        status='EM_ANDAMENTO',
+        data_limite__lte=agora
+    ).update(
+        status='PENDENTE'
+    )   
 
 
 class MinhasTarefasView(LoginNecessarioMixin, ListView):
@@ -723,6 +732,9 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
 
     def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
+
+        if usuario_id:
+            atualizar_status_tarefas(usuario_id)
 
         if usuario_id:
             return ParticipacaoProjeto.objects.filter(
@@ -945,7 +957,13 @@ class AdicionarTarefasView(CreateView):
             form.instance.projeto = participacao.projeto
             form.instance.bolsa = None
         
-        
+        data_limite = timezone.localtime(form.instance.data_limite)
+        agora = timezone.localtime(timezone.now())
+
+        if data_limite <= agora:
+            form.instance.status = 'PENDENTE'
+        else:
+            form.instance.status = 'EM_ANDAMENTO'
 
         return super().form_valid(form)
 
@@ -974,7 +992,8 @@ class AdicionarTarefasView(CreateView):
 
         return context
     
-    
+ 
+        
 class MinhaAgendaView(LoginNecessarioMixin, ListView):
     model = AgendaBolsista
     template_name = 'operacional/minha_agenda.html'
@@ -996,6 +1015,9 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
     def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
 
+        if usuario_id:
+            atualizar_status_tarefas(usuario_id)
+    
         if not usuario_id:
             return AgendaBolsista.objects.none()
 
@@ -1037,12 +1059,12 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
             )
 
             for tarefa in tarefas:
-                data_limite = tarefa.data_limite
+                # Converte para o horário local de Fortaleza
+                data_limite = timezone.localtime(tarefa.data_limite)
 
-                # Data e hora do prazo
+                # Extrai a data e a hora já corrigidas
                 data_tarefa = data_limite.date()
 
-                # Ajusta os status para as classes CSS da agenda
                 status = {
                     'PENDENTE': 'pendente',
                     'EM_ANDAMENTO': 'em_andamento',
