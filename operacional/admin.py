@@ -14,7 +14,6 @@ from .models import (
     AgendaSupervisor,
     Frequencia,
     Justificativa,
-    Historico,
     CalendarioAcademico,
     TarefaBolsista,
 )
@@ -257,15 +256,6 @@ class AgendaSupervisorAdmin(admin.ModelAdmin):
     ordering = ('data',)
 
 
-class HistoricoInline(admin.TabularInline):
-    model = Historico
-    extra = 0
-    can_delete = False
-    readonly_fields = (
-        'data_hora',
-        'alteracao',
-        'usuario_responsavel',
-    )
 
 
 class JustificativaInline(admin.TabularInline):
@@ -305,7 +295,6 @@ class FrequenciaAdmin(admin.ModelAdmin):
     list_select_related = ('bolsista',)
     readonly_fields = ('token_qr',)
     inlines = (
-        HistoricoInline,
         JustificativaInline,
     )
     ordering = ('-data',)
@@ -336,34 +325,6 @@ class JustificativaAdmin(admin.ModelAdmin):
     def motivo_resumido(self, obj):
         return obj.motivo[:50]
 
-
-@admin.register(Historico)
-class HistoricoAdmin(admin.ModelAdmin):
-    list_display = (
-        'id',
-        'frequencia',
-        'usuario_responsavel',
-        'data_hora',
-        'alteracao_resumida',
-    )
-    list_filter = ('data_hora',)
-    search_fields = (
-        'frequencia__bolsista__nome',
-        'usuario_responsavel',
-        'alteracao',
-    )
-    list_select_related = ('frequencia', 'frequencia__bolsista')
-    readonly_fields = (
-        'data_hora',
-        'frequencia',
-        'usuario_responsavel',
-        'alteracao',
-    )
-    ordering = ('-data_hora',)
-
-    @admin.display(description='Alteração')
-    def alteracao_resumida(self, obj):
-        return obj.alteracao[:70]
 
 @admin.register(CalendarioAcademico)
 class CalendarioAcademicoAdmin(admin.ModelAdmin):

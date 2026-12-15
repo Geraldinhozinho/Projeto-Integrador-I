@@ -310,19 +310,6 @@ class Frequencia(models.Model):
         else:
             return freq_hoje, "Você já registrou entrada e saída hoje para este vínculo."
           
-    def ajustar_frequencia(self, hora_saida, supervisor, justificativa):
-        hora_saida_anterior = self.hora_saida
-
-        self.hora_saida = hora_saida
-        self.status = 'CONCLUIDA'
-        self.save()
-
-        Historico.objects.create(
-            frequencia=self,
-            usuario_responsavel=supervisor.nome,
-            alteracao=f"Horário de saída ajustado de {hora_saida_anterior} para {hora_saida}. Motivo: {justificativa}"
-        )
-
     def assinar_frequencia(self):
         self.assinatura = True
         self.status = 'ASSINADA'
@@ -377,21 +364,7 @@ class Justificativa(models.Model):
             self.frequencia.observacao = 'JUSTIFICADA'
             self.frequencia.save()
 
-class Historico(models.Model):
-    data_hora = models.DateTimeField(auto_now_add=True)
-    alteracao = models.TextField()
-    frequencia = models.ForeignKey(Frequencia, on_delete=models.CASCADE, related_name='historico')
-    usuario_responsavel = models.CharField(max_length=100)
-
-    class Meta:
-        ordering = ['-data_hora']
-
-    def __str__(self):
-        return f"{self.data_hora} - {self.alteracao}"
-
-    def ver_historico(self):
-        return f"Data/Hora: {self.data_hora} | Alteração: {self.alteracao} | Responsável: {self.usuario_responsavel}"
-    
+ 
 class TarefaBolsista(models.Model):
     PRIORIDADE_CHOICES = [
         ('BAIXA', 'Baixa'),
