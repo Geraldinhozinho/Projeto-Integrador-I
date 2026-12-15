@@ -105,7 +105,11 @@
                             {% endif %}
                         </td>
                         <td>
-                            <a class="detalhar" href="#">Detalhar</a>
+                            {% if tipo == 'projeto' %}
+                            <a class="detalhar" href="{% url 'operacional:detalhar_tarefa_projeto' tarefa.pk %}">Detalhar</a>
+                            {% else %}
+                                <a class="detalhar" href="{% url 'operacional:detalhar_tarefa_bolsa' tarefa.pk %}">Detalhar</a>
+                            {% endif %}
                         </td>
                     </tr>
                 {% empty %}
