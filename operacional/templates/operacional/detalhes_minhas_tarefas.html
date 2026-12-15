@@ -23,10 +23,10 @@
             <p>Visualize suas tarefas mensais</p>
         </div>
         <div class='conj-button'>
-            <button type="button" class="btn-minha_agenda">
+            <a href="{% url 'operacional:minha_agenda' %}" class="btn-minha_agenda">
                 <img src="{% static 'img/calendar_dark.svg' %}" alt="" class="icone">
                 Minha agenda
-            </button>
+            </a>
             
             {% if tipo == 'projeto' %}
                 <a href="{% url 'operacional:adicionar-minhas_tarefas' %}?tipo=projeto&objeto_id={{ objeto.id }}" class="btn-adicionar">

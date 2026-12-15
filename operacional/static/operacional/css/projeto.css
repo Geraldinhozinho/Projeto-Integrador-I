@@ -410,3 +410,74 @@
     height: 18px;
     object-fit: contain;
 }
+
+/* Conjunto de botões */
+.conj-button{
+    display: flex;
+    gap: 20px;
+}
+
+/* Botão adicionar */
+
+.btn-adicionar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    justify-content: center;
+    background-color: #18b536;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+    text-decoration: none;
+}
+
+.btn-adicionar:hover {
+    background-color: #13952c;
+}
+
+.btn-adicionar a{
+    display: flex;
+    text-decoration: none;
+    border: none;
+    color: var(--white);
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.btn-adicionar .icone {
+    width: 18px;
+    height: 18px;
+}
+
+
+/* Botão Minha_agenda */
+
+.btn-minha_agenda {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background-color: var(--white-4);
+    color: var(--black-3);
+    border: none;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+    text-decoration: none;
+}
+
+.btn-minha_agenda:hover {
+    background-color: var(--white-4);
+}
+
+.btn-minha_agenda .icone {
+    width: 18px;
+    height: 18px;
+    color: yellow;
+}

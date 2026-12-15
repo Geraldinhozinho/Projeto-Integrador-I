@@ -1035,146 +1035,137 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
 # DETALHES MINHAS TAREFAS
 class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
     model = TarefaBolsista
+    template_name = 'operacional/detalhes_minhas_tarefas.html'
     context_object_name = 'tarefas'
 
-    def get_template_names(self):
-        tipo = self.request.GET.get('tipo')
-
-        if tipo == 'projeto':
-            return ['operacional/projeto.html']
-
-        elif tipo == 'bolsa':
-            return ['operacional/detalhes_minhas_tarefas.html']
-
-        raise Http404
-
-    @cached_property
-    def objeto(self):
-        """Projeto ou Bolsa da URL, se o usuário logado tiver acesso. Senão, 404."""
-        tipo_usuario = self.request.session.get('tipo_usuario')
+    def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
         tipo = self.request.GET.get('tipo')
         objeto_id = self.kwargs.get('objeto_id')
 
-        if tipo == 'projeto':
-            if tipo_usuario == 'supervisor':
-                sup = get_object_or_404(Supervisor, pk=usuario_id)
-                if sup.is_supervisor_geral_projeto:
-                    return get_object_or_404(Projeto, pk=objeto_id)
-                # supervisor comum: só projetos em que ele é responsável
-                return get_object_or_404(Projeto, pk=objeto_id, responsaveis=sup)
-
-            projeto = get_object_or_404(Projeto, pk=objeto_id)
-            if not ParticipacaoProjeto.objects.filter(
-                bolsista_id=usuario_id, projeto=projeto, ativo=True
-            ).exists():
-                raise Http404
-            return projeto
-
-        if tipo == 'bolsa':
-            bolsa = get_object_or_404(Bolsa, pk=objeto_id)
-            if tipo_usuario == 'supervisor':
-                sup = get_object_or_404(Supervisor, pk=usuario_id)
-                # Bolsa.setores é M2M; Supervisor.setor é FK
-                permitido = sup.is_supervisor_geral_bolsa or bool(
-                    sup.setor_id and bolsa.setores.filter(pk=sup.setor_id).exists()
-                )
-            else:
-                permitido = VinculoBolsistaBolsa.objects.filter(
-                    bolsista_id=usuario_id, bolsa=bolsa, ativo=True, bolsa__ativo=True
-                ).exists()
-            if not permitido:
-                raise Http404
-            return bolsa
-
-        raise Http404
-
-    def get_queryset(self):
-        tipo_usuario = self.request.session.get('tipo_usuario')
-        usuario_id = self.request.session.get('usuario_id')
-        tipo = self.request.GET.get('tipo')
-
-        tarefas = TarefaBolsista.objects.select_related(
-            'bolsista', 'criado_por_bolsista'
-        ).prefetch_related('supervisores')
+        if not usuario_id or not objeto_id:
+            return TarefaBolsista.objects.none()
 
         if tipo == 'projeto':
-            tarefas = tarefas.filter(projeto=self.objeto, bolsa__isnull=True)
-        else:
-            tarefas = tarefas.filter(bolsa=self.objeto, projeto__isnull=True)
+            return TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                projeto_id=objeto_id,
+                projeto__participacoes__bolsista_id=usuario_id,
+                projeto__participacoes__ativo=True,
+                bolsa__isnull=True
+            ).select_related(
+                'projeto',
+                'criado_por_bolsista'
+            ).prefetch_related(
+                'supervisores'
+            ).order_by('-data_criacao')
 
-        if tipo_usuario == 'bolsista':
-            tarefas = tarefas.filter(bolsista_id=usuario_id)
-
-        return tarefas.order_by('-data_criacao')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['tipo'] = self.request.GET.get('tipo')
-        context['objeto'] = self.objeto
-        context['is_supervisor'] = self.request.session.get('tipo_usuario') == 'supervisor'
-        return context
-
-class DetalharTarefaView(LoginNecessarioMixin, DetailView):
-    model = TarefaBolsista
-    template_name = 'operacional/tarefa.html'
-    context_object_name = 'tarefa'
-
-    def get_queryset(self):
-        tipo_usuario = self.request.session.get('tipo_usuario')
-        usuario_id = self.request.session.get('usuario_id')
-
-        tarefas = TarefaBolsista.objects.select_related(
-            'bolsista',
-            'projeto',
-            'bolsa',
-            'criado_por_bolsista'
-        ).prefetch_related(
-            'supervisores',
-            'projeto__responsaveis',
-            'bolsa__setores'
-        )
-
-        if tipo_usuario == 'bolsista':
-            return tarefas.filter(
-                bolsista_id=usuario_id
-            )
-
-        if tipo_usuario == 'supervisor':
-            sup = get_object_or_404(
-                Supervisor,
-                pk=usuario_id
-            )
-
-            acesso = Q(supervisores=sup)
-
-            # Projetos
-            if sup.is_supervisor_geral_projeto:
-                acesso |= Q(projeto__isnull=False)
-            else:
-                acesso |= Q(projeto__responsaveis=sup)
-
-            # Bolsas
-            if sup.is_supervisor_geral_bolsa:
-                acesso |= Q(bolsa__isnull=False)
-            elif sup.setor_id:
-                acesso |= Q(
-                    bolsa__setores=sup.setor_id,
-                    bolsista__setor_id=sup.setor_id
-                )
-
-            return tarefas.filter(acesso).distinct()
+        elif tipo == 'bolsa':
+            return TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                bolsa_id=objeto_id,
+                projeto__isnull=True
+            ).select_related(
+                'bolsa',
+                'criado_por_bolsista'
+            ).prefetch_related(
+                'supervisores'
+            ).order_by('-data_criacao')
 
         return TarefaBolsista.objects.none()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context['is_supervisor'] = (
-            self.request.session.get('tipo_usuario') == 'supervisor'
-        )
+        usuario_id = self.request.session.get('usuario_id')
+        tipo = self.request.GET.get('tipo')
+        objeto_id = self.kwargs.get('objeto_id')
+
+        context['tipo'] = tipo
+
+        if tipo == 'bolsa':
+            vinculo = get_object_or_404(
+                VinculoBolsistaBolsa.objects.select_related('bolsa'),
+                bolsista_id=usuario_id,
+                bolsa_id=objeto_id,
+                ativo=True,
+                bolsa__ativo=True
+            )
+
+            context['objeto'] = vinculo.bolsa
+
+        elif tipo == 'projeto':
+            participacao = get_object_or_404(
+                ParticipacaoProjeto.objects.select_related('projeto'),
+                bolsista_id=usuario_id,
+                projeto_id=objeto_id,
+                ativo=True
+            )
+
+            context['objeto'] = participacao.projeto
 
         return context
+
+# class DetalharTarefaView(LoginNecessarioMixin, DetailView):
+#     model = TarefaBolsista
+#     template_name = 'operacional/tarefa.html'
+#     context_object_name = 'tarefa'
+
+#     def get_queryset(self):
+#         tipo_usuario = self.request.session.get('tipo_usuario')
+#         usuario_id = self.request.session.get('usuario_id')
+
+#         tarefas = TarefaBolsista.objects.select_related(
+#             'bolsista',
+#             'projeto',
+#             'bolsa',
+#             'criado_por_bolsista'
+#         ).prefetch_related(
+#             'supervisores',
+#             'projeto__responsaveis',
+#             'bolsa__setores'
+#         )
+
+#         if tipo_usuario == 'bolsista':
+#             return tarefas.filter(
+#                 bolsista_id=usuario_id
+#             )
+
+#         if tipo_usuario == 'supervisor':
+#             sup = get_object_or_404(
+#                 Supervisor,
+#                 pk=usuario_id
+#             )
+
+#             acesso = Q(supervisores=sup)
+
+#             # Projetos
+#             if sup.is_supervisor_geral_projeto:
+#                 acesso |= Q(projeto__isnull=False)
+#             else:
+#                 acesso |= Q(projeto__responsaveis=sup)
+
+#             # Bolsas
+#             if sup.is_supervisor_geral_bolsa:
+#                 acesso |= Q(bolsa__isnull=False)
+#             elif sup.setor_id:
+#                 acesso |= Q(
+#                     bolsa__setores=sup.setor_id,
+#                     bolsista__setor_id=sup.setor_id
+#                 )
+
+#             return tarefas.filter(acesso).distinct()
+
+#         return TarefaBolsista.objects.none()
+
+#     def get_context_data(self, **kwargs):
+#         context = super().get_context_data(**kwargs)
+
+#         context['is_supervisor'] = (
+#             self.request.session.get('tipo_usuario') == 'supervisor'
+#         )
+
+#         return context
 
 # ADICIONAR TAREFAS
 class AdicionarTarefasView(LoginNecessarioMixin, CreateView):

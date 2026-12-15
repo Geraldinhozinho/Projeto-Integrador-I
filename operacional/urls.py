@@ -27,6 +27,7 @@ urlpatterns = [
     path("justificativa/aprovar/<int:justificativa_pk>/", views.AprovarRejeitarJustificativaView.as_view(), name="aprovar_rejeitar_justificativa"),
 
     path("minhas-tarefas/", views.MinhasTarefasView.as_view(), name="minhas_tarefas"),
+    # path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
     path("detalhes-minhas-tarefas/<int:objeto_id>/", views.DetalhesMinhasTarefasView.as_view(), name="detalhes_minhas_tarefas"),
     path("adicionar-minhas-tarefas/", views.AdicionarTarefasView.as_view(), name="adicionar-minhas_tarefas"),
 
@@ -42,19 +43,16 @@ urlpatterns = [
     path("relatorio/<int:bolsista_id>/<int:ano>/<int:mes>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia_periodo"),
     path('relatorio/pdf/<int:bolsista_id>/<int:mes>/<int:ano>/', views.gerar_pdf_frequencia, name='gerar_pdf'),
 
-<<<<<<< HEAD
     # path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
-=======
-    path(
-        'clockif/detalhes-minhas-tarefas/<int:objeto_id>/',
-        views.DetalhesMinhasTarefasView.as_view(),
-        name='detalhes_minhas_tarefas'
-    ),
+#     path(
+#         'clockif/detalhes-minhas-tarefas/<int:objeto_id>/',
+#         views.DetalhesMinhasTarefasView.as_view(),
+#         name='detalhes_minhas_tarefas'
+#     ),
 
-    path(
-        'clockif/tarefa/<int:pk>/',
-        views.DetalharTarefaView.as_view(),
-        name='detalhar_tarefa'
-),
->>>>>>> ba5b8cb45b4524c36983ef9c508e90f61e62159c
+#     path(
+#         'clockif/tarefa/<int:pk>/',
+#         views.DetalharTarefaView.as_view(),
+#         name='detalhar_tarefa'
+# ),
 ]
