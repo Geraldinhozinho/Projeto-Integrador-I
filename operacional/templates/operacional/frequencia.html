@@ -126,9 +126,7 @@
                                 <i class="bi bi-qr-code-scan"></i> Escanear QR Code (Ponto no Campus)
                             </button>
             
-                            <!-- Condicional para esconder o registro manual se for apenas de bolsa -->
                             {% if not apenas_bolsa %}
-                                <!-- Lógica de exibição do botão principal -->
                                 {% if justificativa_pendente_hoje %}
                                     <button type="button" class="btn btn-secondary btn-registrar-frequencia" disabled style="opacity: 0.6; cursor: not-allowed;">
                                         <i class="bi bi-file-earmark-text"></i> Registrar Entrada

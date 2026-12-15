@@ -128,6 +128,14 @@
                                     {% endif %}
                                 </div>
                             </div>
+                            {% if request.session.tipo_supervisor == 'geral_projeto' or request.session.tipo_supervisor == 'geral_bolsa' %}
+                                <li class="item_lista">
+                                    <a class="links" href="{% url 'operacional:calendario_academico' %}">
+                                        <img src="{% static 'img/graduation_hat.svg' %}" alt="">
+                                        <p>Calendário Acadêmico</p>
+                                    </a>
+                                </li>
+                            {% endif %}
                         </li>
                         {% endif %}
 

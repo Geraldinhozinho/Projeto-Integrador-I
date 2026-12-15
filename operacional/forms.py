@@ -1,6 +1,6 @@
 from django import forms
 from django.utils import timezone
-from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista
+from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista, CalendarioAcademico
 
 class JustificativaForm(forms.ModelForm):
     MOTIVO_CHOICES = [
@@ -169,8 +169,28 @@ class NovaTarefaForm(forms.ModelForm):
             }),
         }
     
-    
-    
-    
-    
-    
+class CalendarioAcademicoForm(forms.ModelForm):
+    class Meta:
+        model = CalendarioAcademico
+        fields = ['descricao', 'tipo', 'data_inicio', 'data_fim']
+        labels = {
+            'descricao': 'Descrição do evento',
+            'tipo': 'Tipo de evento',
+            'data_inicio': 'Data de início',
+            'data_fim': 'Data de término',
+        }
+        widgets = {
+            'descricao': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ex.: Provas Finais 2026.1',
+            }),
+            'tipo': forms.Select(attrs={'class': 'form-control'}),
+            'data_inicio': forms.DateInput(attrs={
+                'type': 'date',
+                'class': 'form-control',
+            }),
+            'data_fim': forms.DateInput(attrs={
+                'type': 'date',
+                'class': 'form-control',
+            }),
+        }

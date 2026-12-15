@@ -5,6 +5,8 @@ app_name = "operacional"
 
 urlpatterns = [
     path("", views.IndexView.as_view(), name="index"),
+    path("calendario-academico/", views.CalendarioAcademicoView.as_view(), name="calendario_academico"),
+    path("calendario-academico/novo/", views.CriarEventoAcademicoView.as_view(), name="criar_evento_academico"),
     
     path("bolsistas/", views.BolsistasListView.as_view(), name="bolsistas"),
     path("bolsas/", views.BolsasListView.as_view(), name="bolsas"),
@@ -40,5 +42,19 @@ urlpatterns = [
     path("relatorio/<int:bolsista_id>/<int:ano>/<int:mes>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia_periodo"),
     path('relatorio/pdf/<int:bolsista_id>/<int:mes>/<int:ano>/', views.gerar_pdf_frequencia, name='gerar_pdf'),
 
+<<<<<<< HEAD
     # path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
+=======
+    path(
+        'clockif/detalhes-minhas-tarefas/<int:objeto_id>/',
+        views.DetalhesMinhasTarefasView.as_view(),
+        name='detalhes_minhas_tarefas'
+    ),
+
+    path(
+        'clockif/tarefa/<int:pk>/',
+        views.DetalharTarefaView.as_view(),
+        name='detalhar_tarefa'
+),
+>>>>>>> ba5b8cb45b4524c36983ef9c508e90f61e62159c
 ]

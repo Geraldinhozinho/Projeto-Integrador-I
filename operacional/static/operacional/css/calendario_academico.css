@@ -1,0 +1,368 @@
+/* ================================
+   CALENDÁRIO ACADÊMICO
+================================ */
+
+.calendario-page {
+    width: 100%;
+    padding: 10px 15px 25px;
+    color: #252525;
+    box-sizing: border-box;
+}
+
+/* Breadcrumb */
+
+.calendario-breadcrumb {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 20px;
+}
+
+.calendario-breadcrumb a {
+    color: #888;
+    text-decoration: none;
+}
+
+.calendario-breadcrumb a:hover {
+    color: #008879;
+}
+
+/* Cabeçalho */
+
+.calendario-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.calendario-header h1 {
+    font-size: 23px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    color: #171923;
+}
+
+.calendario-header p {
+    font-size: 12px;
+    color: #888;
+    margin: 0;
+}
+
+/* Botões */
+
+.btn-novo-evento,
+.btn-salvar,
+.btn-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: none;
+    border-radius: 30px;
+    padding: 9px 22px;
+    min-width: 130px;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    transition: 0.2s;
+}
+
+.btn-novo-evento:hover,
+.btn-novo-evento:focus,
+.btn-salvar:hover,
+.btn-cancelar:hover,
+.btn-cancelar:focus {
+    text-decoration: none;
+}
+
+.btn-novo-evento,
+.btn-salvar {
+    background: #19b43b;
+    color: #fff;
+}
+
+.btn-novo-evento:hover,
+.btn-salvar:hover {
+    background: #139b30;
+}
+
+.btn-cancelar {
+    background: #dedede;
+    color: #333;
+}
+
+.btn-cancelar:hover {
+    background: #cecece;
+}
+
+.btn-novo-evento .icone {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+/* Mensagens */
+
+.calendario-message {
+    padding: 10px 14px;
+    border-radius: 9px;
+    font-size: 12px;
+    margin: 0 0 14px;
+    background: #f0f0f0;
+    color: #222;
+}
+
+.calendario-message.success { background: #c9fbd3; }
+.calendario-message.error   { background: #ffcccc; }
+.calendario-message.warning { background: #ffffcc; }
+
+/* Painéis */
+
+.calendario-panel {
+    border: 1px solid #159b8b;
+    border-radius: 9px;
+    overflow: hidden;
+    margin-bottom: 17px;
+    background: white;
+}
+
+.calendario-panel > summary,
+.calendario-panel-titulo {
+    list-style: none;
+    padding: 10px 14px;
+    background: #f3fdfb;
+    border-bottom: 1px solid #159b8b;
+    color: #008879;
+    font-size: 22px;
+    font-weight: 400;
+}
+
+.calendario-panel > summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.calendario-panel > summary::-webkit-details-marker {
+    display: none;
+}
+
+.calendario-panel > summary::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid #008879;
+    border-top: 2px solid #008879;
+    transform: rotate(-45deg);
+    transition: transform 0.2s;
+    margin-right: 6px;
+}
+
+.calendario-panel:not([open]) > summary::after {
+    transform: rotate(135deg);
+}
+
+.calendario-panel:not([open]) > summary {
+    border-bottom: none;
+}
+
+/* Tabela de eventos */
+
+.calendario-content {
+    padding: 26px 2%;
+}
+
+.tabela-container {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+}
+
+.calendario-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 1px;
+    background: white;
+    font-size: 12px;
+    text-align: center;
+}
+
+.calendario-table th {
+    background: #e5e5e5;
+    color: #111;
+    font-weight: 600;
+    padding: 11px 8px;
+    white-space: nowrap;
+}
+
+.calendario-table th:first-child {
+    border-top-left-radius: 11px;
+}
+
+.calendario-table th:last-child {
+    border-top-right-radius: 11px;
+}
+
+.calendario-table td {
+    background: #f0f0f0;
+    padding: 9px;
+    color: #222;
+    line-height: 1.3;
+}
+
+.calendario-table tbody tr:last-child td:first-child {
+    border-bottom-left-radius: 11px;
+}
+
+.calendario-table tbody tr:last-child td:last-child {
+    border-bottom-right-radius: 11px;
+}
+
+.eventos-vazio {
+    color: #888;
+    padding: 18px;
+}
+
+/* Etiqueta do tipo (classe = código em minúsculas) */
+
+.tipo {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 15px;
+    border: 1px solid;
+    font-size: 10px;
+    white-space: nowrap;
+    color: #222;
+}
+
+.tipo.feriado       { background: #fffed0; border-color: #e4d000; }
+.tipo.recesso       { background: #c9fbd3; border-color: #19b43b; }
+.tipo.provas_finais { background: #ffcccc; border-color: #e08a8a; }
+
+/* Formulário */
+
+.form-content {
+    padding: 26px 2%;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px 5%;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.form-field.full {
+    grid-column: 1 / -1;
+}
+
+.form-field label {
+    font-size: 14px;
+    color: #333;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea,
+.form-control {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d0d0d0;
+    border-radius: 9px;
+    background: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    color: #222;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+    outline: none;
+    border-color: #159b8b;
+    box-shadow: 0 0 0 2px rgba(21, 155, 139, 0.15);
+}
+
+.form-field small {
+    font-size: 12px;
+    color: #888;
+}
+
+.form-errors,
+.errorlist {
+    color: #c0392b;
+    font-size: 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 26px;
+}
+
+/* Responsividade */
+
+@media (max-width: 1000px) {
+    .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 650px) {
+    .calendario-page {
+        padding: 10px 8px 20px;
+    }
+
+    .calendario-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .calendario-header h1 {
+        font-size: 20px;
+    }
+
+    .calendario-panel > summary,
+    .calendario-panel-titulo {
+        font-size: 18px;
+        padding: 11px;
+    }
+
+    .calendario-content,
+    .form-content {
+        padding: 18px 12px;
+    }
+
+    .calendario-table {
+        min-width: 520px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .form-actions a,
+    .form-actions button {
+        width: 100%;
+    }
+}
