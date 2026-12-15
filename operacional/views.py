@@ -28,7 +28,7 @@ import holidays
 
 from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View, UpdateView
 
-from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa)
+from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa)
 
 from .forms import CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm, SetorForm, ProjetoForm
 from .mixins import LoginNecessarioMixin
