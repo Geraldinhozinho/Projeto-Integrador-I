@@ -427,7 +427,7 @@ class TarefaBolsista(models.Model):
     titulo = models.CharField(max_length=150)
     descricao = models.TextField()
     data_criacao = models.DateTimeField(auto_now_add=True)
-    data_limite = models.DateTimeField(null=True, blank=True)
+    data_limite = models.DateTimeField()
     prioridade = models.CharField(max_length=10, choices=PRIORIDADE_CHOICES, default='MEDIA')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='EM_ANDAMENTO')
     anexo = models.FileField(upload_to='tarefas_bolsista/', null=True, blank=True)

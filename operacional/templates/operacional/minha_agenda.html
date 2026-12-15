@@ -23,7 +23,13 @@
         </div>
 
     <section class="calendar-section">
-        <h2>{{ mes_nome }} de {{ ano }}</h2>
+        <div class="calendar-header">
+            <h2>{{ mes_nome }} de {{ ano }}</h2>
+            <div> <span class="em_andamento1"></span>Em andamento</div>
+            <div> <span class="pendente1"></span>Pendente</div>
+            <div> <span class="concluida1"></span>Concluída</div>
+            <div> <span class="cancelada1"></span>Cancelada</div>
+        </div>
 
         <div class="calendar">
             <div class="calendar-weekdays">
@@ -44,8 +50,19 @@
 
                             {% for tarefa in dia.tarefas %}
                                 <div class="task {{ tarefa.status }}" title="{{ tarefa.descricao }}">
-                                    <strong>{% if tarefa.hora %}{{ tarefa.hora|time:"H:i" }}{% else %}--:--{% endif %}</strong>
+                                    <strong>
+                                        {% if tarefa.hora %}
+                                            {{ tarefa.hora|time:"H:i" }}
+                                        {% else %}
+                                            --:--
+                                        {% endif %}
+                                    </strong>
+
                                     <p>{{ tarefa.titulo }}</p>
+
+                                    {% if tarefa.origem == 'tarefa' %}
+                                        <small>Tarefa do sistema</small>
+                                    {% endif %}
                                 </div>
                             {% endfor %}
                         {% endif %}

@@ -16,12 +16,14 @@ from django.http import HttpResponse, Http404
 from django.utils.functional import cached_property
 import json
 import calendar
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, time
 from collections import defaultdict
 from io import BytesIO
 from xhtml2pdf import pisa
 from pathlib import Path
 from django.db.models import Count
+
+
 
 from .models import (
     Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, 
@@ -712,7 +714,16 @@ class RelatorioFrequenciaView(LoginNecessarioMixin, View):
         })
 
 
+def atualizar_status_tarefas(bolsista_id):
+    agora = timezone.now()
 
+    TarefaBolsista.objects.filter(
+        bolsista_id=bolsista_id,
+        status='EM_ANDAMENTO',
+        data_limite__lte=agora
+    ).update(
+        status='PENDENTE'
+    )   
 
 
 class MinhasTarefasView(LoginNecessarioMixin, ListView):
@@ -748,6 +759,9 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
             } for p in projetos]
 
         if usuario_id:
+            atualizar_status_tarefas(usuario_id)
+
+        if usuario_id:
             return ParticipacaoProjeto.objects.filter(
                 bolsista_id=usuario_id,
                 ativo=True
@@ -756,7 +770,7 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
                 'projeto__nome',
                 'projeto__categoria__nome',
                 'projeto__status_do_projeto'
-            ).annotate(
+            ).annotate( 
                 quantidade_tarefas=Count(
                     'projeto__tarefas',
                     filter=Q(
@@ -1026,6 +1040,14 @@ class AdicionarTarefasView(CreateView):
 
             form.instance.projeto = participacao.projeto
             form.instance.bolsa = None
+        
+        data_limite = timezone.localtime(form.instance.data_limite)
+        agora = timezone.localtime(timezone.now())
+
+        if data_limite <= agora:
+            form.instance.status = 'PENDENTE'
+        else:
+            form.instance.status = 'EM_ANDAMENTO'
 
         return super().form_valid(form)
 
@@ -1054,7 +1076,8 @@ class AdicionarTarefasView(CreateView):
 
         return context
     
-    
+ 
+        
 class MinhaAgendaView(LoginNecessarioMixin, ListView):
     model = AgendaBolsista
     template_name = 'operacional/minha_agenda.html'
@@ -1062,35 +1085,99 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
 
     def get_periodo(self):
         hoje = date.today()
+
         try:
             ano = int(self.request.GET.get('ano', hoje.year))
             mes = int(self.request.GET.get('mes', hoje.month))
-            date(ano, mes, 1)  # valida
+            date(ano, mes, 1)
+
         except (TypeError, ValueError):
             ano, mes = hoje.year, hoje.month
+
         return ano, mes
 
     def get_queryset(self):
         usuario_id = self.request.session.get('usuario_id')
+
+        if usuario_id:
+            atualizar_status_tarefas(usuario_id)
+    
         if not usuario_id:
             return AgendaBolsista.objects.none()
+
         ano, mes = self.get_periodo()
+
         return AgendaBolsista.objects.filter(
-            bolsista_id=usuario_id, data__year=ano, data__month=mes
+            bolsista_id=usuario_id,
+            data__year=ano,
+            data__month=mes
         ).order_by('data', 'hora')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+
+        usuario_id = self.request.session.get('usuario_id')
         ano, mes = self.get_periodo()
         hoje = date.today()
 
         tarefas_por_dia = defaultdict(list)
+
+        # 1. Compromissos cadastrados diretamente na agenda
         for agenda in context['agendas']:
-            tarefas_por_dia[agenda.data].append(agenda)
+            tarefas_por_dia[agenda.data].append({
+                'titulo': agenda.titulo,
+                'descricao': agenda.descricao,
+                'hora': agenda.hora,
+                'status': agenda.status,
+                'origem': 'agenda',
+            })
+
+        # 2. Tarefas cadastradas em TarefaBolsista
+        if usuario_id:
+            tarefas = TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                data_limite__year=ano,
+                data_limite__month=mes
+            ).exclude(
+                data_limite__isnull=True
+            )
+
+            for tarefa in tarefas:
+                # Converte para o horário local de Fortaleza
+                data_limite = timezone.localtime(tarefa.data_limite)
+
+                # Extrai a data e a hora já corrigidas
+                data_tarefa = data_limite.date()
+
+                status = {
+                    'PENDENTE': 'pendente',
+                    'EM_ANDAMENTO': 'em_andamento',
+                    'CONCLUIDA': 'concluida',
+                    'CANCELADA': 'cancelada',
+                }.get(tarefa.status, 'pendente')
+
+                tarefas_por_dia[data_tarefa].append({
+                    'titulo': tarefa.titulo,
+                    'descricao': tarefa.descricao,
+                    'hora': data_limite.time(),
+                    'status': status,
+                    'origem': 'tarefa',
+                })
+
+        # Organiza os itens por horário dentro de cada dia
+        for itens in tarefas_por_dia.values():
+            itens.sort(
+                key=lambda item: (
+                    item['hora'] is None,
+                    item['hora'] or time.min
+                )
+            )
 
         dias = []
+
         for d in calendar.Calendar(firstweekday=6).itermonthdates(ano, mes):
             no_mes = d.month == mes
+
             dias.append({
                 'data': d,
                 'no_mes': no_mes,
@@ -1099,9 +1186,13 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
                 'tarefas': tarefas_por_dia.get(d, []) if no_mes else [],
             })
 
-        context.update({'dias': dias, 'mes_nome': MESES[mes], 'ano': ano})
-        return context
+        context.update({
+            'dias': dias,
+            'mes_nome': MESES[mes],
+            'ano': ano
+        })
 
+        return context
 
 
 def link_callback(uri, rel):
