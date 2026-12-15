@@ -223,7 +223,7 @@
                         {% endif %}
                     </td>
                     <td class="opcoes">
-                        {% if freq.data in datas_com_justificativa %}
+                        {% if freq.pk in datas_com_justificativa.values %}
                             <a href="{% url 'operacional:ver_justificativa' freq.pk %}" class="btn-link">
                                 Ver Justificativa
                             </a>
