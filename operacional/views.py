@@ -1,35 +1,40 @@
-import holidays
-from django.db.models import Max, Q
-from django.urls import reverse_lazy
+from django.db.models import Max, Q, Count
+from django.http import JsonResponse, HttpResponse, Http404
+from django.utils.functional import cached_property
+
 from django.template.loader import render_to_string
-from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, HttpResponse
+
 from django.utils import timezone
 from django.utils.decorators import method_decorator
-from django.db.models import Max
-from django.contrib import messages
 from django.views.decorators.http import require_POST
+from django.contrib.auth.mixins import LoginRequiredMixin
+
+from django.urls import reverse, reverse_lazy
 from django.conf import settings
+
+from django.contrib import messages
 from django.contrib.staticfiles import finders
-from django.http import HttpResponse, Http404
-from django.utils.functional import cached_property
-import json
-import calendar
+
 from datetime import date, datetime, timedelta, time
 from collections import defaultdict
 from io import BytesIO
 from xhtml2pdf import pisa
 from pathlib import Path
-from django.db.models import Count
 
+import json
+import calendar
+import holidays
 
+from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View
 
-from .models import (
-    Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, 
-    Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa
-)
-from .forms import (CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm,)
+from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa)
+
+from .forms import CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm
+from .mixins import LoginNecessarioMixin
+
+from .utils.utils import calcular_distancia_km
+
 
 try:
     from .utils.qrcode_service import gerar_token_qr, validar_token_qr, gerar_imagem_qr
@@ -38,25 +43,7 @@ except ImportError:
     def validar_token_qr(t): return True
     def gerar_imagem_qr(t): return ""
 
-MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-         'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-from .utils.utils import calcular_distancia_km
-
-
-
-
-# MIXIN DE AUTENTICAÇÃO
-class LoginNecessarioMixin:
-    """Mixin para proteger views que requerem login via sessão"""
-    def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            return redirect('users:login')
-        
-        if not request.session.get('tipo_usuario') or not request.session.get('usuario_id'):
-            return redirect('users:login')
-        
-        return super().dispatch(request, *args, **kwargs)
-
+MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
 class SupervisorGeralNecessarioMixin:
     def dispatch(self, request, *args, **kwargs):
@@ -110,18 +97,15 @@ class CriarEventoAcademicoView(SupervisorGeralNecessarioMixin, CreateView):
 class RedirecionamentoView(RedirectView):
     url = reverse_lazy('users:login')
 
-
 class BolsistasListView(ListView):
     model = Bolsista
     template_name = 'operacional/bolsistas.html'
     context_object_name = 'bolsistas'
 
-
 class BolsasListView(ListView):
     model = Bolsa
     template_name = 'operacional/bolsas.html'
     context_object_name = 'bolsas'
-
 
 class AgendasListView(View):
     template_name = 'operacional/agendas.html'
@@ -148,25 +132,20 @@ def calcular_dias_uteis_mes(ano, mes):
                     dias_uteis += 1
     return dias_uteis
 
-
 def _status_para(obs):
     return 'Fim de semana' if obs == 'Fim de semana' else 'Concluida'
-
 
 def preencher_dias_retroativos(bolsista_id, data_referencia):
     ano, mes = data_referencia.year, data_referencia.month
     ontem = data_referencia - timedelta(days=1)
 
-    # Dias do mês até ontem (no dia 1 não há nenhum)
     ultimo = ontem.day if ontem.month == mes else 0
     dias_passados = [date(ano, mes, d) for d in range(1, ultimo + 1)]
     if not dias_passados:
         return
 
-    # {data: 'FIM_DE_SEMANA' | 'FERIADO' | 'RECESSO' | 'PROVAS_FINAIS'}
     sem_expediente = observacoes_do_mes(ano, mes)
 
-    # 1) Cria os dias que ainda não têm registro
     existentes = set(
         Frequencia.objects.filter(bolsista_id=bolsista_id, data__in=dias_passados)
         .values_list('data', flat=True)
@@ -176,7 +155,7 @@ def preencher_dias_retroativos(bolsista_id, data_referencia):
     for dia in dias_passados:
         if dia in existentes:
             continue
-        obs = sem_expediente.get(dia)  # None em dia letivo normal
+        obs = sem_expediente.get(dia)   
         novos.append(Frequencia(
             bolsista_id=bolsista_id,
             data=dia,
@@ -184,9 +163,7 @@ def preencher_dias_retroativos(bolsista_id, data_referencia):
             observacao=obs,
         ))
     Frequencia.objects.bulk_create(novos)
-
-    # 2) Corrige registros automáticos que já foram criados como falta (ou fim de semana)
-    #    em dia sem expediente, incluindo os gerados pelas versões antigas desta função
+    
     for obs in set(sem_expediente.values()):
         datas = [d for d in dias_passados if sem_expediente.get(d) == obs]
         if not datas:
@@ -202,1042 +179,87 @@ def preencher_dias_retroativos(bolsista_id, data_referencia):
             status__in=['FALTA', 'Falta', 'FIM_DE_SEMANA', 'Concluida'],
         ).update(status=_status_para(obs), observacao=obs)
 
-
-# FREQUÊNCIA
-class FrequenciaView(LoginNecessarioMixin, View):
-    template_name = 'operacional/frequencia.html'
-    
-    def get(self, request):
-        usuario_id = request.session.get('usuario_id')
-        tipo_usuario = request.session.get('tipo_usuario')
-        
-        if tipo_usuario != 'bolsista':
-            return redirect('operacional:meus_bolsistas')  
-
-        hoje = timezone.localtime(timezone.now()).date()
-        primeiro_dia = hoje.replace(day=1)
-        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1])
-        intervalo_mes = [primeiro_dia, ultimo_dia]
-        
-        preencher_dias_retroativos(usuario_id, hoje)
-
-        frequencias = Frequencia.objects.filter(
-            bolsista__id=usuario_id,
-            data__range=intervalo_mes
-        ).order_by('-data', '-hora_entrada')
-        
-        ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
-        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
-        
-        registro_hoje_concluido = frequencias.filter(data=hoje, status='CONCLUIDA').first()
-        
-        justificativa_pendente_hoje = Justificativa.objects.filter(
-            bolsista_id=usuario_id,
-            data_inicio__lte=hoje,
-            data_final__gte=hoje,
-            status='PENDENTE'
-        ).exists()
-        
-        dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
-        bolsista = get_object_or_404(Bolsista, id=usuario_id)
-
-        justificativas_do_mes = Justificativa.objects.filter(
-            bolsista=bolsista,
-            data_inicio__lte=ultimo_dia,
-            data_final__gte=primeiro_dia
-        ).select_related('frequencia')
-        
-        datas_com_justificativa = {}
-        for j in justificativas_do_mes:
-            if j.frequencia:  
-                data_atual = j.data_inicio
-                while data_atual <= j.data_final:
-                    datas_com_justificativa[data_atual] = j.frequencia.pk  
-                    data_atual += timedelta(days=1)
-
-        context = {
-            'frequencias': frequencias,
-            'assinatura_disponivel': False,
-            'ultima_frequencia': ultima_frequencia,
-            'registro_hoje_em_aberto': registro_hoje_em_aberto,
-            'registro_hoje_concluido': registro_hoje_concluido,  
-            'justificativa_pendente_hoje': justificativa_pendente_hoje, 
-            'resumo': {
-                'dias_previstos': dias_uteis_reais,  
-                'presencas': frequencias.filter(status='CONCLUIDA').count(),
-                'faltas': frequencias.filter(status='FALTA').count(),
-            },
-            'is_supervisor': False,
-            'bolsista_matricula': bolsista.matricula,
-            'datas_com_justificativa': datas_com_justificativa,
-        }
-        return render(request, self.template_name, context)
-class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
-    template_name = 'operacional/frequencia.html'
-    
-    def get(self, request, bolsista_id):
-        if request.session.get('tipo_usuario') != 'supervisor':
-            return redirect('operacional:frequencia')  
-            
-        bolsista = get_object_or_404(Bolsista, id=bolsista_id)
-        hoje = timezone.localtime(timezone.now()).date()  
-        
-        primeiro_dia = hoje.replace(day=1)
-        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1])
-        intervalo_mes = [primeiro_dia, ultimo_dia]
-        
-        frequencias = Frequencia.objects.filter(
-            bolsista=bolsista,
-            data__range=intervalo_mes
-        ).order_by('-data', '-hora_entrada')
-        
-        ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
-        
-        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
-        
-        justificativas_do_mes = Justificativa.objects.filter(
-            bolsista=bolsista,
-            data_inicio__lte=ultimo_dia,
-            data_final__gte=primeiro_dia
-        ).select_related('frequencia')
-        
-        datas_com_justificativa = {}
-        for j in justificativas_do_mes:
-            if j.frequencia:  
-                data_atual = j.data_inicio
-                while data_atual <= j.data_final:
-                    datas_com_justificativa[data_atual] = j.frequencia.pk  
-                    data_atual += timedelta(days=1)
-        
-        context = {
-            'frequencias': frequencias,
-            'assinatura_disponivel': False,
-            'ultima_frequencia': ultima_frequencia, 
-            'registro_hoje_em_aberto': registro_hoje_em_aberto, 
-            'resumo': {
-                'dias_previstos': calcular_dias_uteis_mes(hoje.year, hoje.month),
-                'presencas': frequencias.filter(status='CONCLUIDA').count(),
-                'faltas': frequencias.filter(status='FALTA').count(),
-            },
-            'bolsista_selecionado': bolsista,
-            'is_supervisor': True,
-            'datas_com_justificativa': datas_com_justificativa,  
-        }
-        return render(request, self.template_name, context)
-
-
-# REGISTRO DE PONTO
-class RegistrarEntradaView(LoginNecessarioMixin, View):
-    @method_decorator(require_POST)
-    def post(self, request):
-        usuario_id = request.session.get('usuario_id')
-        tipo_usuario = request.session.get('tipo_usuario')
-        
-        if tipo_usuario != 'bolsista':
-            return redirect('users:login')
-        
-        bolsista = get_object_or_404(Bolsista, id=usuario_id)
-        freq = Frequencia()
-        freq.registrar_frequencia(bolsista, origem=None, token='') 
-        return redirect('operacional:frequencia')  
-
-
-class RegistrarSaidaView(LoginNecessarioMixin, View):
-    @method_decorator(require_POST)
-    def post(self, request):
-        usuario_id = request.session.get('usuario_id')
-        tipo_usuario = request.session.get('tipo_usuario')
-        
-        if tipo_usuario != 'bolsista':
-            return redirect('users:login')
-        
-        bolsista = get_object_or_404(Bolsista, id=usuario_id)
-        freq = Frequencia()
-        freq.registrar_frequencia(bolsista, origem=None, token='')
-        return redirect('operacional:frequencia')  
-
-
-# SUPERVISOR
-class MeusBolsistasView(LoginNecessarioMixin, View):
-    template_name = 'operacional/meus_bolsistas.html'
-    
-    def get(self, request):
-        usuario_id = request.session.get('usuario_id')
-        tipo_usuario = request.session.get('tipo_usuario')
-        
-        if tipo_usuario != 'supervisor':
-            messages.error(request, 'Acesso restrito a supervisores.')
-            return redirect('operacional:frequencia')  
-        
-        try:
-            supervisor_logado = Supervisor.objects.get(id=usuario_id)
-        except Supervisor.DoesNotExist:
-            messages.error(request, 'Supervisor não encontrado no sistema.')
-            return redirect('users:login')
-        
-        bolsistas = Bolsista.objects.filter(setor=supervisor_logado.setor).order_by('matricula')        
-        hoje = timezone.localtime(timezone.now()).date()
-        mes_atual = timezone.localtime(timezone.now())
-        
-        primeiro_dia = mes_atual.replace(day=1)
-        ultimo_dia = mes_atual.replace(day=calendar.monthrange(mes_atual.year, mes_atual.month)[1])
-        
-        bolsistas_enriquecidos = []
-        total_justificativas_pendentes = 0
-        
-        for bolsista in bolsistas:
-            justificativas_pendentes = Justificativa.objects.filter(bolsista=bolsista, status='PENDENTE').count()
-            total_justificativas_pendentes += justificativas_pendentes
-            
-            bolsistas_enriquecidos.append({
-                'bolsista': bolsista,
-                'registro_hoje': Frequencia.objects.filter(bolsista=bolsista, data=hoje).first(),
-                'faltas_mes': Frequencia.objects.filter(
-                    bolsista=bolsista,
-                    data__range=[primeiro_dia.date(), ultimo_dia.date()],
-                    status='FALTA'
-                ).count(),
-                'justificativas_pendentes': justificativas_pendentes,
-            })
-
-        return render(request, self.template_name, {
-            'bolsistas_enriquecidos': bolsistas_enriquecidos,
-            'total_bolsistas': len(bolsistas_enriquecidos),
-            'total_justificativas_pendentes': total_justificativas_pendentes,
-            'supervisor_logado': supervisor_logado,
-        })
-
-
-class CriarJustificativaView(LoginNecessarioMixin, View):
-    template_name = 'operacional/criar_justificativa.html'
-    
-    def get(self, request, frequencia_pk=None):
-        frequencia_obj = None
-        if frequencia_pk:
-            usuario_id = request.session.get('usuario_id')
-            frequencia_obj = get_object_or_404(Frequencia, pk=frequencia_pk, bolsista_id=usuario_id)
-        
-        data_inicio_str = request.GET.get('data_inicio')
-        data_final_str = request.GET.get('data_final')
-        
-        initial = {}
-        if data_inicio_str:
-            initial['data_inicio'] = data_inicio_str
-        if data_final_str:
-            initial['data_final'] = data_final_str
-            
-        form = JustificativaForm(initial=initial)
-        
-        return render(request, self.template_name, {
-            'form': form,
-            'frequencia': frequencia_obj,
-        })
-
-    def post(self, request, frequencia_pk=None):
-        form = JustificativaForm(request.POST, request.FILES)
-        
-        if form.is_valid():
-            usuario_id = request.session.get('usuario_id')
-            bolsista = get_object_or_404(Bolsista, id=usuario_id)
-            data_inicio = form.cleaned_data['data_inicio']
-            data_final = form.cleaned_data['data_final']
-            
-            from datetime import timedelta
-            
-            data_atual = data_inicio
-            primeira_freq = None
-            
-            while data_atual <= data_final:
-                if data_atual.weekday() < 5: 
-                    freq, created = Frequencia.objects.get_or_create(
-                        bolsista=bolsista,
-                        data=data_atual,
-                        defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
-                    )
-                    if not created:
-                        if freq.status == 'FALTA' and freq.observacao in [None, '', 'JUSTIFICADA']:
-                            freq.observacao = 'JUSTIFICADA'
-                            freq.save()
-                    
-                    if primeira_freq is None:
-                        primeira_freq = freq
-                
-                data_atual += timedelta(days=1)
-            
-            try:
-                justificativa = Justificativa.objects.create(
-                    bolsista=bolsista,
-                    frequencia=primeira_freq, 
-                    data_inicio=data_inicio,
-                    data_final=data_final,
-                    motivo=form.cleaned_data['motivo'],
-                    informacao_complementar=form.cleaned_data.get('informacao_complementar', ''),
-                    status='PENDENTE' 
-                )
-                
-                if form.cleaned_data.get('anexo'):
-                    justificativa.anexo = form.cleaned_data['anexo']
-                    justificativa.save()
-                
-                messages.success(request, f'Nova justificativa enviada para o período de {data_inicio.strftime("%d/%m")} a {data_final.strftime("%d/%m")}.')
-                return redirect('operacional:frequencia')
-                
-            except Exception as e:
-                messages.error(request, f'Erro ao criar justificativa: {str(e)}')
-                return render(request, self.template_name, {'form': form})
-        
-        messages.error(request, 'Por favor, corrija os erros no formulário.')
-        return render(request, self.template_name, {'form': form})
-    
-class VerJustificativaView(LoginNecessarioMixin, View):
-    template_name = 'operacional/ver_justificativa.html'
-    
-    def get(self, request, frequencia_pk):
-        frequencia = get_object_or_404(Frequencia, pk=frequencia_pk)
-        
-        justificativa = Justificativa.objects.filter(
-            frequencia=frequencia,
-            status='PENDENTE'
-        ).first()
-        
-        if not justificativa:
-            justificativa = Justificativa.objects.filter(
-                frequencia=frequencia
-            ).order_by('-id').first()
-
-        if not justificativa:
-            messages.error(request, 'Nenhuma justificativa encontrada para este registro.')
-            return redirect('operacional:frequencia')  
-        
-        return render(request, self.template_name, {
-            'justificativa': justificativa,
-            'bolsista': justificativa.bolsista,
-            'is_supervisor': request.session.get('tipo_usuario') == 'supervisor',
-            'acao_form': JustificativaAcaoForm(),
-            'url_origem': request.META.get('HTTP_REFERER', '/clockif/frequencia/'), 
-        })
-    
-
-
-class ListaJustificativasBolsistaView(LoginNecessarioMixin, View):
-    template_name = 'operacional/lista_justificativas_bolsista.html'
-    
-    def get(self, request, bolsista_id):
-        if request.session.get('tipo_usuario') != 'supervisor':
-            return redirect('operacional:frequencia')  
-        
-        bolsista = get_object_or_404(Bolsista, id=bolsista_id)
-        justificativas = Justificativa.objects.filter(bolsista=bolsista).select_related('frequencia').order_by('-data_inicio')
-        
-        return render(request, self.template_name, {
-            'bolsista': bolsista,
-            'justificativas': justificativas,
-            'total_justificativas': justificativas.count(),
-            'pendentes': justificativas.filter(status='PENDENTE').count(),
-            'aprovadas': justificativas.filter(status='APROVADA').count(),
-            'rejeitadas': justificativas.filter(status='REJEITADA').count(),
-        })
-
-
-class ListaJustificativasSupervisorView(View):
-    template_name = 'operacional/lista_justificativas_supervisor.html'
-    
-    def get(self, request):
-        if request.session.get('tipo_usuario') != 'supervisor':
-            return redirect('operacional:frequencia') 
-        
-        justificativas = Justificativa.objects.select_related('bolsista', 'frequencia').all()
-        status_filtro = request.GET.get('status', 'PENDENTE')
-        
-        if status_filtro != 'TODAS':
-            justificativas = justificativas.filter(status=status_filtro)
-        
-        return render(request, self.template_name, {
-            'justificativas': justificativas.order_by('-data_inicio'),
-            'status_filtro': status_filtro,
-        })
-
-class AprovarRejeitarJustificativaView(LoginNecessarioMixin, View):
-    @method_decorator(require_POST)
-    def post(self, request, justificativa_pk):
-        if request.session.get('tipo_usuario') != 'supervisor':
-            messages.error(request, 'Acesso restrito a supervisores.')
-            return redirect('operacional:lista_justificativas_supervisor')  
-        
-        justificativa = get_object_or_404(Justificativa, pk=justificativa_pk)
-        acao = request.POST.get('acao')
-        
-        from datetime import timedelta
-        
-        if acao == 'aprovar':
-            justificativa.status = 'APROVADA'
-            justificativa.save()
-            
-            data_atual = justificativa.data_inicio
-            while data_atual <= justificativa.data_final:
-                if data_atual.weekday() < 5: 
-                    Frequencia.objects.filter(
-                        bolsista=justificativa.bolsista,
-                        data=data_atual
-                    ).update(status='JUSTIFICADA', observacao='Justificativa aprovada')
-                data_atual += timedelta(days=1)
-                
-            messages.success(request, f'Justificativa de {justificativa.bolsista.nome} aprovada.')
-            
-        elif acao == 'rejeitar':
-            justificativa.status = 'REJEITADA'
-            motivo_rejeicao = request.POST.get('motivo_rejeicao', '')
-            if motivo_rejeicao:
-                justificativa.descricao = motivo_rejeicao 
-                justificativa.save()
-            
-            data_atual = justificativa.data_inicio
-            while data_atual <= justificativa.data_final:
-                if data_atual.weekday() < 5:
-                    Frequencia.objects.filter(
-                        bolsista=justificativa.bolsista,
-                        data=data_atual
-                    ).update(
-                        status='FALTA', 
-                        observacao=f'Justificativa indeferida: {motivo_rejeicao}'
-                    )
-                data_atual += timedelta(days=1)
-                
-            messages.warning(request, f'Justificativa de {justificativa.bolsista.nome} rejeitada.')
-        
-        return redirect('operacional:lista_justificativas_bolsista', bolsista_id=justificativa.bolsista.id)  
-    
-# QR CODE   
-class MonitorQRCodeView(TemplateView):
-    template_name = 'operacional/monitor_qrcode.html'
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        token = gerar_token_qr()
-        context['qr_base64'] = gerar_imagem_qr(token)
-        context['token'] = token
-        return context
-
-
-class RegistrarPontoQRView(View):
-    @method_decorator(require_POST)
-    def post(self, request):
-        try:
-            data = json.loads(request.body)
-            token = data.get('token')
-            matricula = str(data.get('matricula', '')).strip()
-
-            lat_usuario = data.get('latitude')
-            lon_usuario = data.get('longitude')
-
-            if not validar_token_qr(token):
-                return JsonResponse({'sucesso': False, 'mensagem': 'QR Code expirado ou inválido.'}, status=400)
-            
-            IFRN_LAT = -6.14606578484231   # Coordenadas do IFRN Pau dos Ferros
-            IFRN_LON = -38.20457830339268  # Coordenadas do IFRN Pau dos Ferros
-            MAX_DISTANCIA_KM = 5.0
-
-            # Verifica se o frontend conseguiu pegar o GPS
-            if lat_usuario is None or lon_usuario is None:
-                return JsonResponse({
-                    'sucesso': False, 
-                    'mensagem': 'Localização não fornecida. Permita o acesso ao GPS do seu dispositivo.'
-                }, status=400)
-
-            # Calcula a distância
-            distancia = calcular_distancia_km(
-                float(lat_usuario), float(lon_usuario), 
-                IFRN_LAT, IFRN_LON
-            )
-            
-            # Se estiver a mais de 5km, bloqueia o registro
-            if distancia > MAX_DISTANCIA_KM:
-                return JsonResponse({
-                    'sucesso': False, 
-                    'mensagem': f'Você está a {distancia:.1f}km do campus. O registro só é permitido a até 5km de distância.'
-                }, status=403)
-
-            bolsista = Bolsista.objects.get(matricula=matricula)
-            freq = Frequencia()
-            freq_obj, mensagem = freq.registrar_frequencia(bolsista, origem=None, token=token) 
-
-            if freq_obj is None:
-                return JsonResponse({'sucesso': False, 'mensagem': mensagem}, status=400)
-
-            return JsonResponse({
-                'sucesso': True,
-                'mensagem': mensagem,
-                'bolsista': bolsista.nome,
-                'status': freq_obj.status
-            })
-        except Bolsista.DoesNotExist:
-            return JsonResponse({'sucesso': False, 'mensagem': 'Matrícula não encontrada.'}, status=404)
-        except Exception as e:
-            return JsonResponse({'sucesso': False, 'mensagem': f'Erro: {str(e)}'}, status=500)
-
-
-# COMPROVANTES E RELATÓRIOS
-class ComprovantesMensaisView(LoginNecessarioMixin, View):
-    template_name = 'operacional/comprovantes_mensais.html'
-    
-    def get(self, request, bolsista_id=None):
-        usuario_id = request.session.get('usuario_id')
-        tipo_usuario = request.session.get('tipo_usuario')
-
-        if tipo_usuario == 'bolsista':
-            bolsista = get_object_or_404(Bolsista, id=usuario_id)
-        elif tipo_usuario == 'supervisor':
-            if bolsista_id is None:
-                return render(request, 'operacional/selecionar_bolsista_comprovantes.html', {
-                    'bolsistas': Bolsista.objects.all().order_by('nome')
-                })
-            bolsista = get_object_or_404(Bolsista, id=bolsista_id)
-        else:
-            return redirect('users:login')
-
-        hoje = timezone.localdate()
-
-        frequencias = (
-            Frequencia.objects.filter(bolsista=bolsista, data__lte=hoje)
-            .values('data__year', 'data__month')
-            .annotate(ultima_data=Max('data'))
-            .order_by('-data__year', '-data__month')
-        )
-        meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-
-        comprovantes = [{
-            'id': index,
-            'ano': registro['data__year'],
-            'mes': meses[registro['data__month'] - 1],
-            'numero_mes': registro['data__month'],
-            'programa': 'Apoio à Formação Estudantil (PF)',
-            'tipo': 'Folha de Frequência',
-            'ultima_atualizacao': registro['ultima_data'],
-            'finalizado': index > 1,
-        } for index, registro in enumerate(frequencias, start=1)]
-
-        return render(request, self.template_name, {
-            'comprovantes': comprovantes,
-            'bolsista': bolsista,
-            'supervisor_visualizando': tipo_usuario == 'supervisor',
-        })
-
-
-class RelatorioFrequenciaView(LoginNecessarioMixin, View):
-    template_name = 'operacional/relatorio.html'
-    
-    def get(self, request, bolsista_id, ano=None, mes=None):
-        bolsista = get_object_or_404(Bolsista, id=bolsista_id)
-        hoje = timezone.localtime(timezone.now())
-
-        try:
-            ano = int(ano or request.GET.get('ano', hoje.year))
-            mes = int(mes or request.GET.get('mes', hoje.month))
-            if mes < 1 or mes > 12:
-                raise ValueError
-        except (ValueError, TypeError):
-            ano, mes = hoje.year, hoje.month
-
-        primeiro_dia = date(ano, mes, 1)
-        ultimo_dia = date(ano, mes, calendar.monthrange(ano, mes)[1])
-
-        registros = Frequencia.objects.filter(bolsista=bolsista, data__range=(primeiro_dia, ultimo_dia)).order_by('data')
-        token = gerar_token_qr()
-
-        return render(request, self.template_name, {
-            'registros': registros,
-            'bolsista': bolsista,
-            'mes': mes,
-            'ano': ano,
-            'supervisor': None,
-            'data_assinatura': hoje,
-            'data_emissao': hoje,
-            'codigo_verificador': str(bolsista.id).zfill(6),
-            'codigo_autenticacao': token,
-            'qr_code_url': f"data:image/png;base64,{gerar_imagem_qr(token)}" if token else None,
-        })
-
-
-def atualizar_status_tarefas(bolsista_id):
-    agora = timezone.now()
-
-    TarefaBolsista.objects.filter(
-        bolsista_id=bolsista_id,
+def atualizar_status_tarefas(bolsista_id=None):
+    tarefas = TarefaBolsista.objects.filter(
         status='EM_ANDAMENTO',
-        data_limite__lte=agora
-    ).update(
-        status='PENDENTE'
-    )   
-
-
-class MinhasTarefasView(LoginNecessarioMixin, ListView):
-    model = TarefaBolsista
-    template_name = 'operacional/minhas_tarefas.html'
-    context_object_name = 'projetos'
-
-    def get_supervisor(self):
-        if self.request.session.get('tipo_usuario') == 'supervisor':
-            return get_object_or_404(Supervisor, pk=self.request.session.get('usuario_id'))
-        return None
-
-    def get_queryset(self):
-        usuario_id = self.request.session.get('usuario_id')
-        sup = self.get_supervisor()
-
-        if sup:
-            projetos = Projeto.objects.select_related('categoria')
-            if not sup.is_supervisor_geral_projeto:
-                projetos = projetos.filter(responsaveis=sup)
-            projetos = projetos.annotate(
-                quantidade_tarefas=Count(
-                    'tarefas', filter=Q(tarefas__bolsa__isnull=True), distinct=True
-                )
-            ).order_by('nome')
-
-            return [{
-                'projeto__id': p.id,
-                'projeto__nome': p.nome,
-                'projeto__categoria__nome': p.categoria.nome,
-                'projeto__status_do_projeto': p.status_do_projeto,
-                'quantidade_tarefas': p.quantidade_tarefas,
-            } for p in projetos]
-
-        if usuario_id:
-            atualizar_status_tarefas(usuario_id)
-
-        if usuario_id:
-            return ParticipacaoProjeto.objects.filter(
-                bolsista_id=usuario_id,
-                ativo=True
-            ).values(
-                'projeto__id',
-                'projeto__nome',
-                'projeto__categoria__nome',
-                'projeto__status_do_projeto'
-            ).annotate( 
-                quantidade_tarefas=Count(
-                    'projeto__tarefas',
-                    filter=Q(
-                        projeto__tarefas__bolsista_id=usuario_id,
-                        projeto__tarefas__bolsa__isnull=True
-                    ),
-                    distinct=True
-                )
-            ).order_by('projeto__nome')
-
-        return ParticipacaoProjeto.objects.none()
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        usuario_id = self.request.session.get('usuario_id')
-        sup = self.get_supervisor()
-
-        if sup:
-            # Bolsa.setores é M2M; Supervisor.setor é FK
-            bolsas = Bolsa.objects.filter(ativo=True).prefetch_related('setores')
-            if not sup.is_supervisor_geral_bolsa:
-                bolsas = bolsas.filter(setores=sup.setor_id) if sup.setor_id else bolsas.none()
-            bolsas = bolsas.annotate(
-                quantidade_tarefas=Count(
-                    'tarefas', filter=Q(tarefas__projeto__isnull=True), distinct=True
-                )
-            ).order_by('titulo')
-
-            context['bolsas'] = [{
-                'bolsa__id': b.id,
-                'bolsa__titulo': b.titulo,
-                'bolsa__ativo': b.ativo,
-                'bolsista__setor__id': None,
-                'bolsista__setor__nome': ', '.join(s.nome for s in b.setores.all()),
-                'quantidade_tarefas': b.quantidade_tarefas,
-            } for b in bolsas]
-
-        elif usuario_id:
-            context['bolsas'] = VinculoBolsistaBolsa.objects.filter(
-                bolsista_id=usuario_id,
-                ativo=True,
-                bolsa__ativo=True
-            ).values(
-                'bolsa__id',
-                'bolsa__titulo',
-                'bolsa__ativo',
-                'bolsista__setor__id',
-                'bolsista__setor__nome'
-            ).annotate(
-                quantidade_tarefas=Count(
-                    'bolsa__tarefas',
-                    filter=Q(
-                        bolsa__tarefas__bolsista_id=usuario_id,
-                        bolsa__tarefas__projeto__isnull=True
-                    ),
-                    distinct=True
-                )
-            ).order_by('bolsa__titulo')
-
-        else:
-            context['bolsas'] = VinculoBolsistaBolsa.objects.none()
-
-        return context
-
-
-
-
-class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
-    model = TarefaBolsista
-    template_name = 'operacional/projeto.html'
-    context_object_name = 'tarefas'
-
-    @cached_property
-    def objeto(self):
-        tipo_usuario = self.request.session.get('tipo_usuario')
-        usuario_id = self.request.session.get('usuario_id')
-        tipo = self.request.GET.get('tipo')
-        objeto_id = self.kwargs.get('objeto_id')
-
-        if tipo == 'projeto':
-            if tipo_usuario == 'supervisor':
-                sup = get_object_or_404(Supervisor, pk=usuario_id)
-                if sup.is_supervisor_geral_projeto:
-                    return get_object_or_404(Projeto, pk=objeto_id)
-                # supervisor comum: só projetos em que ele é responsável
-                return get_object_or_404(Projeto, pk=objeto_id, responsaveis=sup)
-
-            # bolsista: só projetos em que participa
-            projeto = get_object_or_404(Projeto, pk=objeto_id)
-            if not ParticipacaoProjeto.objects.filter(
-                bolsista_id=usuario_id, projeto=projeto, ativo=True
-            ).exists():
-                raise Http404
-            return projeto
-
-        if tipo == 'bolsa':
-            bolsa = get_object_or_404(Bolsa, pk=objeto_id)
-            if tipo_usuario == 'supervisor':
-                sup = get_object_or_404(Supervisor, pk=usuario_id)
-                permitido = sup.is_supervisor_geral_bolsa or (
-                    sup.setor_id and bolsa.setores.filter(pk=sup.setor_id).exists()
-                )
-            else:
-                permitido = VinculoBolsistaBolsa.objects.filter(
-                    bolsista_id=usuario_id, bolsa=bolsa, ativo=True, bolsa__ativo=True
-                ).exists()
-            if not permitido:
-                raise Http404
-            return bolsa
-
-        raise Http404
-
-    def get_queryset(self):
-        tipo_usuario = self.request.session.get('tipo_usuario')
-        usuario_id = self.request.session.get('usuario_id')
-        tipo = self.request.GET.get('tipo')
-
-        tarefas = TarefaBolsista.objects.select_related(
-            'bolsista', 'criado_por_bolsista'
-        ).prefetch_related('supervisores')
-
-        if tipo == 'projeto':
-            tarefas = tarefas.filter(projeto=self.objeto, bolsa__isnull=True)
-        else:
-            tarefas = tarefas.filter(bolsa=self.objeto, projeto__isnull=True)
-
-        if tipo_usuario == 'bolsista':
-            tarefas = tarefas.filter(bolsista_id=usuario_id)
-        elif tipo == 'bolsa':
-            sup = Supervisor.objects.get(pk=usuario_id)
-            if sup.is_supervisor_comum_bolsa():
-                tarefas = tarefas.filter(bolsista__setor=sup.setor)
-
-        return tarefas.order_by('-data_criacao')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['tipo'] = self.request.GET.get('tipo')
-        context['objeto'] = self.objeto
-        context['is_supervisor'] = self.request.session.get('tipo_usuario') == 'supervisor'
-        return context
-
-class DetalharTarefaView(LoginNecessarioMixin, DetailView):
-    model = TarefaBolsista
-    template_name = 'operacional/tarefa.html'
-    context_object_name = 'tarefa'
-
-    def get_queryset(self):
-        tipo_usuario = self.request.session.get('tipo_usuario')
-        usuario_id = self.request.session.get('usuario_id')
-
-        tarefas = TarefaBolsista.objects.select_related(
-            'bolsista', 'projeto', 'bolsa', 'criado_por_bolsista'
-        ).prefetch_related('supervisores')
-
-        if tipo_usuario == 'bolsista':
-            return tarefas.filter(bolsista_id=usuario_id)
-
-        sup = get_object_or_404(Supervisor, pk=usuario_id)
-
-        acesso = Q(supervisores=sup)
-        if sup.is_supervisor_geral_projeto:
-            acesso |= Q(projeto__isnull=False)
-        else:
-            acesso |= Q(projeto__responsaveis=sup)
-
-        if sup.is_supervisor_geral_bolsa:
-            acesso |= Q(bolsa__isnull=False)
-        elif sup.setor_id:
-            acesso |= Q(bolsa__setores=sup.setor_id, bolsista__setor_id=sup.setor_id)
-
-        # distinct: os filtros passam por relações de vários valores e repetiriam a linha
-        return tarefas.filter(acesso).distinct()
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['is_supervisor'] = self.request.session.get('tipo_usuario') == 'supervisor'
-        return context
-
-class AdicionarTarefasView(CreateView):
-    model = TarefaBolsista
-    form_class = NovaTarefaForm
-    template_name = 'operacional/adicionar_tarefa.html'
-    success_url = reverse_lazy('operacional:minhas_tarefas')
-
-    def get_bolsista(self):
-        return Bolsista.objects.get(
-            matricula=self.request.user.username
-        )
-
-    def get_tipo(self):
-        return (
-            self.request.GET.get('tipo')
-            or self.request.POST.get('tipo')
-            or 'projeto'
-        )
-
-    def get_objeto_id(self):
-        return (
-            self.request.GET.get('objeto_id')
-            or self.request.POST.get('objeto_id')
-        )
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-
-        bolsista = self.get_bolsista()
-        tipo = self.get_tipo()
-        objeto_id = self.get_objeto_id()
-
-        projeto = None
-
-        if tipo == 'projeto':
-            participacao = get_object_or_404(
-                ParticipacaoProjeto.objects.select_related('projeto'),
-                bolsista=bolsista,
-                projeto_id=objeto_id,
-                ativo=True
-            )
-            projeto = participacao.projeto
-
-        kwargs['bolsista'] = bolsista
-        kwargs['tipo'] = tipo
-        kwargs['projeto'] = projeto
-
-        return kwargs
-
-    def form_valid(self, form):
-        bolsista = self.get_bolsista()
-        tipo = self.get_tipo()
-        objeto_id = self.get_objeto_id()
-
-        form.instance.bolsista = bolsista
-        form.instance.criado_por_bolsista = bolsista
-
-        if tipo == 'bolsa':
-            vinculo = VinculoBolsistaBolsa.objects.filter(
-                bolsista=bolsista,
-                bolsa_id=objeto_id,
-                ativo=True,
-                bolsa__ativo=True
-            ).select_related('bolsa').first()
-
-            if not vinculo:
-                form.add_error(
-                    None,
-                    'Você não possui vínculo ativo com esta bolsa.'
-                )
-                return self.form_invalid(form)
-
-            form.instance.bolsa = vinculo.bolsa
-            form.instance.projeto = None
-
-        elif tipo == 'projeto':
-            participacao = ParticipacaoProjeto.objects.filter(
-                bolsista=bolsista,
-                projeto_id=objeto_id,
-                ativo=True
-            ).first()
-
-            if not participacao:
-                form.add_error(
-                    None,
-                    'Você não possui participação ativa neste projeto.'
-                )
-                return self.form_invalid(form)
-
-            form.instance.projeto = participacao.projeto
-            form.instance.bolsa = None
-        
-        data_limite = timezone.localtime(form.instance.data_limite)
-        agora = timezone.localtime(timezone.now())
-
-        if data_limite <= agora:
-            form.instance.status = 'PENDENTE'
-        else:
-            form.instance.status = 'EM_ANDAMENTO'
-
-        return super().form_valid(form)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-
-        tipo = self.get_tipo()
-        bolsista = self.get_bolsista()
-
-        context['tipo'] = tipo
-
-        if tipo == 'bolsa':
-            context['setor'] = bolsista.setor
-
-        elif tipo == 'projeto':
-            objeto_id = self.get_objeto_id()
-
-            participacao = get_object_or_404(
-                ParticipacaoProjeto.objects.select_related('projeto'),
-                bolsista=bolsista,
-                projeto_id=objeto_id,
-                ativo=True
-            )
-
-            context['projeto'] = participacao.projeto
-
-        return context
-    
- 
-        
-class MinhaAgendaView(LoginNecessarioMixin, ListView):
-    model = AgendaBolsista
-    template_name = 'operacional/minha_agenda.html'
-    context_object_name = 'agendas'
-
-    def get_periodo(self):
-        hoje = date.today()
-
-        try:
-            ano = int(self.request.GET.get('ano', hoje.year))
-            mes = int(self.request.GET.get('mes', hoje.month))
-            date(ano, mes, 1)
-
-        except (TypeError, ValueError):
-            ano, mes = hoje.year, hoje.month
-
-        return ano, mes
-
-    def get_queryset(self):
-        usuario_id = self.request.session.get('usuario_id')
-
-        if usuario_id:
-            atualizar_status_tarefas(usuario_id)
-    
-        if not usuario_id:
-            return AgendaBolsista.objects.none()
-
-        ano, mes = self.get_periodo()
-
-        return AgendaBolsista.objects.filter(
-            bolsista_id=usuario_id,
-            data__year=ano,
-            data__month=mes
-        ).order_by('data', 'hora')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-
-        usuario_id = self.request.session.get('usuario_id')
-        ano, mes = self.get_periodo()
-        hoje = date.today()
-
-        tarefas_por_dia = defaultdict(list)
-
-        # 1. Compromissos cadastrados diretamente na agenda
-        for agenda in context['agendas']:
-            tarefas_por_dia[agenda.data].append({
-                'titulo': agenda.titulo,
-                'descricao': agenda.descricao,
-                'hora': agenda.hora,
-                'status': agenda.status,
-                'origem': 'agenda',
-            })
-
-        # 2. Tarefas cadastradas em TarefaBolsista
-        if usuario_id:
-            tarefas = TarefaBolsista.objects.filter(
-                bolsista_id=usuario_id,
-                data_limite__year=ano,
-                data_limite__month=mes
-            ).exclude(
-                data_limite__isnull=True
-            )
-
-            for tarefa in tarefas:
-                # Converte para o horário local de Fortaleza
-                data_limite = timezone.localtime(tarefa.data_limite)
-
-                # Extrai a data e a hora já corrigidas
-                data_tarefa = data_limite.date()
-
-                status = {
-                    'PENDENTE': 'pendente',
-                    'EM_ANDAMENTO': 'em_andamento',
-                    'CONCLUIDA': 'concluida',
-                    'CANCELADA': 'cancelada',
-                }.get(tarefa.status, 'pendente')
-
-                tarefas_por_dia[data_tarefa].append({
-                    'titulo': tarefa.titulo,
-                    'descricao': tarefa.descricao,
-                    'hora': data_limite.time(),
-                    'status': status,
-                    'origem': 'tarefa',
-                })
-
-        # Organiza os itens por horário dentro de cada dia
-        for itens in tarefas_por_dia.values():
-            itens.sort(
-                key=lambda item: (
-                    item['hora'] is None,
-                    item['hora'] or time.min
-                )
-            )
-
-        dias = []
-
-        for d in calendar.Calendar(firstweekday=6).itermonthdates(ano, mes):
-            no_mes = d.month == mes
-
-            dias.append({
-                'data': d,
-                'no_mes': no_mes,
-                'fim_de_semana': d.weekday() >= 5,
-                'hoje': d == hoje,
-                'tarefas': tarefas_por_dia.get(d, []) if no_mes else [],
-            })
-
-        context.update({
-            'dias': dias,
-            'mes_nome': MESES[mes],
-            'ano': ano
-        })
-
-        return context
-
+        data_limite__lte=timezone.now()
+    )
+    if bolsista_id:
+        tarefas = tarefas.filter(bolsista_id=bolsista_id)
+    tarefas.update(status='PENDENTE')
+
+def observacoes_do_mes(ano, mes):
+    """{data: código} dos dias especiais: FIM_DE_SEMANA, evento do calendário ou FERIADO."""
+    total_dias = calendar.monthrange(ano, mes)[1]
+    eventos = list(CalendarioAcademico.objects.filter(
+        data_inicio__lte=date(ano, mes, total_dias),
+        data_fim__gte=date(ano, mes, 1),
+    ))
+    feriados = holidays.Brazil(subdiv='RN', years=ano)
+
+    resultado = {}
+    for dia in range(1, total_dias + 1):
+        d = date(ano, mes, dia)
+        if d.weekday() >= 5:
+            resultado[d] = 'FIM_DE_SEMANA'
+            continue
+        evento = next((e for e in eventos if e.data_inicio <= d <= e.data_fim), None)
+        if evento:
+            resultado[d] = evento.tipo
+        elif d in feriados:
+            resultado[d] = 'FERIADO'
+    return resultado
+
+def _status_para(obs):
+    return 'FIM_DE_SEMANA' if obs == 'FIM_DE_SEMANA' else 'SEM_EXPEDIENTE'
+
+def calcular_dias_uteis_mes(ano, mes):
+    """Dias letivos do mês: desconta fins de semana, feriados, recesso e provas finais."""
+    total = calendar.monthrange(ano, mes)[1]
+    return total - len(observacoes_do_mes(ano, mes))
+
+def preencher_dias_retroativos(bolsista_id, data_referencia):
+    ano, mes = data_referencia.year, data_referencia.month
+    ontem = data_referencia - timedelta(days=1)
+
+    ultimo = ontem.day if ontem.month == mes else 0
+    dias_passados = [date(ano, mes, d) for d in range(1, ultimo + 1)]
+    if not dias_passados:
+        return
+
+    dias_especiais = observacoes_do_mes(ano, mes)
+
+    existentes = set(
+        Frequencia.objects.filter(bolsista_id=bolsista_id, data__in=dias_passados)
+        .values_list('data', flat=True)
+    )
+    novos = []
+    for dia in dias_passados:
+        if dia in existentes:
+            continue
+        obs = dias_especiais.get(dia)
+        novos.append(Frequencia(
+            bolsista_id=bolsista_id,
+            data=dia,
+            status='' if obs else 'FALTA',
+            observacao=obs,
+        ))
+    Frequencia.objects.bulk_create(novos)
+
+    for obs in set(dias_especiais.values()):
+        datas = [d for d in dias_passados if dias_especiais.get(d) == obs]
+        if not datas:
+            continue
+        Frequencia.objects.filter(
+            Q(observacao__isnull=True)
+            | Q(observacao='')
+            | Q(observacao__startswith='Ausência')
+            | Q(observacao='Fim de Semana'),
+            bolsista_id=bolsista_id,
+            data__in=datas,
+            hora_entrada__isnull=True,
+            status__in=['FALTA', 'Falta', 'Concluida'],
+        ).update(status='', observacao=obs)
 
 def link_callback(uri, rel):
     """Resolve /static/... para o caminho real no disco."""
@@ -1246,10 +268,6 @@ def link_callback(uri, rel):
         if caminho:
             return caminho
     return uri
-
-
-NOMES_OBSERVACAO = dict(Frequencia.OBSERVACAO_CHOICES)
-
 
 def gerar_pdf_frequencia(request, bolsista_id, mes, ano):
     bolsista = get_object_or_404(Bolsista, pk=bolsista_id)
@@ -1348,78 +366,1029 @@ def gerar_pdf_frequencia(request, bolsista_id, mes, ano):
 
     return HttpResponse('Erro ao gerar PDF', status=500)
 
-def observacoes_do_mes(ano, mes):
-    """{data: código} dos dias especiais: FIM_DE_SEMANA, evento do calendário ou FERIADO."""
-    total_dias = calendar.monthrange(ano, mes)[1]
-    eventos = list(CalendarioAcademico.objects.filter(
-        data_inicio__lte=date(ano, mes, total_dias),
-        data_fim__gte=date(ano, mes, 1),
-    ))
-    feriados = holidays.Brazil(subdiv='RN', years=ano)
-
-    resultado = {}
-    for dia in range(1, total_dias + 1):
-        d = date(ano, mes, dia)
-        if d.weekday() >= 5:
-            resultado[d] = 'FIM_DE_SEMANA'
-            continue
-        evento = next((e for e in eventos if e.data_inicio <= d <= e.data_fim), None)
-        if evento:
-            resultado[d] = evento.tipo
-        elif d in feriados:
-            resultado[d] = 'FERIADO'
-    return resultado
+NOMES_OBSERVACAO = dict(Frequencia.OBSERVACAO_CHOICES)
 
 
-def _status_para(obs):
-    return 'FIM_DE_SEMANA' if obs == 'FIM_DE_SEMANA' else 'SEM_EXPEDIENTE'
+# FREQUÊNCIA
+class FrequenciaView(LoginNecessarioMixin, View):
+    template_name = 'operacional/frequencia.html'
+    
+    def get(self, request):
+        usuario_id = request.session.get('usuario_id')
+        tipo_usuario = request.session.get('tipo_usuario')
+        
+        if tipo_usuario != 'bolsista':
+            return redirect('operacional:meus_bolsistas')  
+
+        hoje = timezone.localtime(timezone.now()).date()
+        primeiro_dia = hoje.replace(day=1)
+        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1])
+        intervalo_mes = [primeiro_dia, ultimo_dia]
+        
+        preencher_dias_retroativos(usuario_id, hoje)
+
+        frequencias = Frequencia.objects.filter(
+            bolsista__id=usuario_id,
+            data__range=intervalo_mes
+        ).order_by('-data', '-hora_entrada')
+        
+        ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
+        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+        
+        registro_hoje_concluido = frequencias.filter(data=hoje, status='CONCLUIDA').first()
+        
+        justificativa_pendente_hoje = Justificativa.objects.filter(bolsista_id=usuario_id, data_inicio__lte=hoje, data_final__gte=hoje,status='PENDENTE').exists()
+        
+        dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
+        bolsista = get_object_or_404(Bolsista, id=usuario_id)
+
+        tem_bolsa = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        tem_projeto = ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True).exists()
+        apenas_bolsa = tem_bolsa and not tem_projeto
+
+        justificativas_do_mes = Justificativa.objects.filter(bolsista=bolsista, data_inicio__lte=ultimo_dia, data_final__gte=primeiro_dia).select_related('frequencia')
+        
+        datas_com_justificativa = {}
+        for j in justificativas_do_mes:
+            if j.frequencia:  
+                data_atual = j.data_inicio
+                while data_atual <= j.data_final:
+                    datas_com_justificativa[data_atual] = j.frequencia.pk  
+                    data_atual += timedelta(days=1)
+
+        context = {
+            'frequencias': frequencias,
+            'assinatura_disponivel': False,
+            'ultima_frequencia': ultima_frequencia,
+            'registro_hoje_em_aberto': registro_hoje_em_aberto,
+            'registro_hoje_concluido': registro_hoje_concluido,  
+            'justificativa_pendente_hoje': justificativa_pendente_hoje, 
+            'resumo': {
+                'dias_previstos': dias_uteis_reais,  
+                'presencas': frequencias.filter(status='CONCLUIDA').count(),
+                'faltas': frequencias.filter(status='FALTA').count(),
+            },
+            'is_supervisor': False,
+            'bolsista_matricula': bolsista.matricula,
+            'datas_com_justificativa': datas_com_justificativa,
+            'apenas_bolsa': apenas_bolsa,
+        }
+        return render(request, self.template_name, context)
+    
+class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
+    template_name = 'operacional/frequencia.html'
+    
+    def get(self, request, bolsista_id):
+        if request.session.get('tipo_usuario') != 'supervisor':
+            return redirect('operacional:frequencia')  
+            
+        bolsista = get_object_or_404(Bolsista, id=bolsista_id)
+        hoje = timezone.localtime(timezone.now()).date()  
+        
+        primeiro_dia = hoje.replace(day=1)
+        ultimo_dia = hoje.replace(day=calendar.monthrange(hoje.year, hoje.month)[1])
+        intervalo_mes = [primeiro_dia, ultimo_dia]
+        
+        frequencias = Frequencia.objects.filter(
+            bolsista=bolsista,
+            data__range=intervalo_mes
+        ).order_by('-data', '-hora_entrada')
+        
+        ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
+        
+        registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+
+        tem_bolsa = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        tem_projeto = ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True).exists()
+        apenas_bolsa = tem_bolsa and not tem_projeto
+        
+        justificativas_do_mes = Justificativa.objects.filter(
+            bolsista=bolsista,
+            data_inicio__lte=ultimo_dia,
+            data_final__gte=primeiro_dia
+        ).select_related('frequencia')
+        
+        datas_com_justificativa = {}
+        for j in justificativas_do_mes:
+            if j.frequencia:  
+                data_atual = j.data_inicio
+                while data_atual <= j.data_final:
+                    datas_com_justificativa[data_atual] = j.frequencia.pk  
+                    data_atual += timedelta(days=1)
+        
+        context = {
+            'frequencias': frequencias,
+            'assinatura_disponivel': False,
+            'ultima_frequencia': ultima_frequencia, 
+            'registro_hoje_em_aberto': registro_hoje_em_aberto, 
+            'resumo': {
+                'dias_previstos': calcular_dias_uteis_mes(hoje.year, hoje.month),
+                'presencas': frequencias.filter(status='CONCLUIDA').count(),
+                'faltas': frequencias.filter(status='FALTA').count(),
+            },
+            'bolsista_selecionado': bolsista,
+            'is_supervisor': True,
+            'datas_com_justificativa': datas_com_justificativa,  
+            'apenas_bolsa': apenas_bolsa,
+        }
+        return render(request, self.template_name, context)
+
+# REGISTRO DE PONTO
+class RegistrarEntradaView(LoginNecessarioMixin, View):
+    @method_decorator(require_POST)
+    def post(self, request):
+        usuario_id = request.session.get('usuario_id')
+        tipo_usuario = request.session.get('tipo_usuario')
+        
+        if tipo_usuario != 'bolsista':
+            return redirect('users:login')
+        
+        bolsista = get_object_or_404(Bolsista, id=usuario_id)
+        freq = Frequencia()
+        freq.registrar_frequencia(bolsista, origem=None, token='') 
+        return redirect('operacional:frequencia')  
+
+class RegistrarSaidaView(LoginNecessarioMixin, View):
+    @method_decorator(require_POST)
+    def post(self, request):
+        usuario_id = request.session.get('usuario_id')
+        tipo_usuario = request.session.get('tipo_usuario')
+        
+        if tipo_usuario != 'bolsista':
+            return redirect('users:login')
+        
+        bolsista = get_object_or_404(Bolsista, id=usuario_id)
+        freq = Frequencia()
+        freq.registrar_frequencia(bolsista, origem=None, token='')
+        return redirect('operacional:frequencia')  
+
+# SUPERVISOR
+class MeusBolsistasView(LoginNecessarioMixin, View):
+    template_name = 'operacional/meus_bolsistas.html'
+    
+    def get(self, request):
+        usuario_id = request.session.get('usuario_id')
+        tipo_usuario = request.session.get('tipo_usuario')
+        
+        if tipo_usuario != 'supervisor':
+            messages.error(request, 'Acesso restrito a supervisores.')
+            return redirect('operacional:frequencia')  
+        
+        try:
+            supervisor_logado = Supervisor.objects.get(id=usuario_id)
+        except Supervisor.DoesNotExist:
+            messages.error(request, 'Supervisor não encontrado no sistema.')
+            return redirect('users:login')
+        
+        bolsistas = Bolsista.objects.filter(setor=supervisor_logado.setor).order_by('matricula')        
+        hoje = timezone.localtime(timezone.now()).date()
+        mes_atual = timezone.localtime(timezone.now())
+        
+        primeiro_dia = mes_atual.replace(day=1)
+        ultimo_dia = mes_atual.replace(day=calendar.monthrange(mes_atual.year, mes_atual.month)[1])
+        
+        bolsistas_enriquecidos = []
+        total_justificativas_pendentes = 0
+        
+        for bolsista in bolsistas:
+            justificativas_pendentes = Justificativa.objects.filter(bolsista=bolsista, status='PENDENTE').count()
+            total_justificativas_pendentes += justificativas_pendentes
+            
+            bolsistas_enriquecidos.append({
+                'bolsista': bolsista,
+                'registro_hoje': Frequencia.objects.filter(bolsista=bolsista, data=hoje).first(),
+                'faltas_mes': Frequencia.objects.filter(
+                    bolsista=bolsista,
+                    data__range=[primeiro_dia.date(), ultimo_dia.date()],
+                    status='FALTA'
+                ).count(),
+                'justificativas_pendentes': justificativas_pendentes,
+            })
+
+        return render(request, self.template_name, {
+            'bolsistas_enriquecidos': bolsistas_enriquecidos,
+            'total_bolsistas': len(bolsistas_enriquecidos),
+            'total_justificativas_pendentes': total_justificativas_pendentes,
+            'supervisor_logado': supervisor_logado,
+        })
+
+# CRIAR JUSTIFICATIVAS
+class CriarJustificativaView(LoginNecessarioMixin, View):
+    template_name = 'operacional/criar_justificativa.html'
+    
+    def get(self, request, frequencia_pk=None):
+        frequencia_obj = None
+        if frequencia_pk:
+            usuario_id = request.session.get('usuario_id')
+            frequencia_obj = get_object_or_404(Frequencia, pk=frequencia_pk, bolsista_id=usuario_id)
+        
+        data_inicio_str = request.GET.get('data_inicio')
+        data_final_str = request.GET.get('data_final')
+        
+        initial = {}
+        if data_inicio_str:
+            initial['data_inicio'] = data_inicio_str
+        if data_final_str:
+            initial['data_final'] = data_final_str
+            
+        form = JustificativaForm(initial=initial)
+        
+        return render(request, self.template_name, {
+            'form': form,
+            'frequencia': frequencia_obj,
+        })
+
+    def post(self, request, frequencia_pk=None):
+        form = JustificativaForm(request.POST, request.FILES)
+        
+        if form.is_valid():
+            usuario_id = request.session.get('usuario_id')
+            bolsista = get_object_or_404(Bolsista, id=usuario_id)
+            data_inicio = form.cleaned_data['data_inicio']
+            data_final = form.cleaned_data['data_final']
+            
+            from datetime import timedelta
+            
+            data_atual = data_inicio
+            primeira_freq = None
+            
+            while data_atual <= data_final:
+                if data_atual.weekday() < 5: 
+                    freq, created = Frequencia.objects.get_or_create(
+                        bolsista=bolsista,
+                        data=data_atual,
+                        defaults={'status': 'FALTA', 'observacao': 'JUSTIFICADA'}
+                    )
+                    if not created:
+                        if freq.status == 'FALTA' and freq.observacao in [None, '', 'JUSTIFICADA']:
+                            freq.observacao = 'JUSTIFICADA'
+                            freq.save()
+                    
+                    if primeira_freq is None:
+                        primeira_freq = freq
+                
+                data_atual += timedelta(days=1)
+            
+            try:
+                justificativa = Justificativa.objects.create(
+                    bolsista=bolsista,
+                    frequencia=primeira_freq, 
+                    data_inicio=data_inicio,
+                    data_final=data_final,
+                    motivo=form.cleaned_data['motivo'],
+                    informacao_complementar=form.cleaned_data.get('informacao_complementar', ''),
+                    status='PENDENTE' 
+                )
+                
+                if form.cleaned_data.get('anexo'):
+                    justificativa.anexo = form.cleaned_data['anexo']
+                    justificativa.save()
+                
+                messages.success(request, f'Nova justificativa enviada para o período de {data_inicio.strftime("%d/%m")} a {data_final.strftime("%d/%m")}.')
+                return redirect('operacional:frequencia')
+                
+            except Exception as e:
+                messages.error(request, f'Erro ao criar justificativa: {str(e)}')
+                return render(request, self.template_name, {'form': form})
+        
+        messages.error(request, 'Por favor, corrija os erros no formulário.')
+        return render(request, self.template_name, {'form': form})
+  
+# VER JUSTIFICATIVAS  
+class VerJustificativaView(LoginNecessarioMixin, View):
+    template_name = 'operacional/ver_justificativa.html'
+    
+    def get(self, request, frequencia_pk):
+        frequencia = get_object_or_404(Frequencia, pk=frequencia_pk)
+        
+        justificativa = Justificativa.objects.filter(
+            frequencia=frequencia,
+            status='PENDENTE'
+        ).first()
+        
+        if not justificativa:
+            justificativa = Justificativa.objects.filter(
+                frequencia=frequencia
+            ).order_by('-id').first()
+
+        if not justificativa:
+            messages.error(request, 'Nenhuma justificativa encontrada para este registro.')
+            return redirect('operacional:frequencia')  
+        
+        return render(request, self.template_name, {
+            'justificativa': justificativa,
+            'bolsista': justificativa.bolsista,
+            'is_supervisor': request.session.get('tipo_usuario') == 'supervisor',
+            'acao_form': JustificativaAcaoForm(),
+            'url_origem': request.META.get('HTTP_REFERER', '/clockif/frequencia/'), 
+        })
+    
+# LISTAR JUSTIFICATIVAS
+class ListaJustificativasBolsistaView(LoginNecessarioMixin, View):
+    template_name = 'operacional/lista_justificativas_bolsista.html'
+    
+    def get(self, request, bolsista_id):
+        if request.session.get('tipo_usuario') != 'supervisor':
+            return redirect('operacional:frequencia')  
+        
+        bolsista = get_object_or_404(Bolsista, id=bolsista_id)
+        justificativas = Justificativa.objects.filter(bolsista=bolsista).select_related('frequencia').order_by('-data_inicio')
+        
+        return render(request, self.template_name, {
+            'bolsista': bolsista,
+            'justificativas': justificativas,
+            'total_justificativas': justificativas.count(),
+            'pendentes': justificativas.filter(status='PENDENTE').count(),
+            'aprovadas': justificativas.filter(status='APROVADA').count(),
+            'rejeitadas': justificativas.filter(status='REJEITADA').count(),
+        })
+
+# LISTAR JUSTIFICATIVAS SUPERVISOR
+class ListaJustificativasSupervisorView(LoginNecessarioMixin, View):
+    template_name = 'operacional/lista_justificativas_supervisor.html'
+    
+    def get(self, request):
+        if request.session.get('tipo_usuario') != 'supervisor':
+            return redirect('operacional:frequencia') 
+        
+        justificativas = Justificativa.objects.select_related('bolsista', 'frequencia').all()
+        status_filtro = request.GET.get('status', 'PENDENTE')
+        
+        if status_filtro != 'TODAS':
+            justificativas = justificativas.filter(status=status_filtro)
+        
+        return render(request, self.template_name, {
+            'justificativas': justificativas.order_by('-data_inicio'),
+            'status_filtro': status_filtro,
+        })
+
+# APROVAR OU REJEITAR JUSTIFICATIVAS
+class AprovarRejeitarJustificativaView(LoginNecessarioMixin, View):
+    @method_decorator(require_POST)
+    def post(self, request, justificativa_pk):
+        if request.session.get('tipo_usuario') != 'supervisor':
+            messages.error(request, 'Acesso restrito a supervisores.')
+            return redirect('operacional:lista_justificativas_supervisor')  
+        
+        justificativa = get_object_or_404(Justificativa, pk=justificativa_pk)
+        acao = request.POST.get('acao')
+        
+        from datetime import timedelta
+        
+        if acao == 'aprovar':
+            justificativa.status = 'APROVADA'
+            justificativa.save()
+            
+            data_atual = justificativa.data_inicio
+            while data_atual <= justificativa.data_final:
+                if data_atual.weekday() < 5: 
+                    Frequencia.objects.filter(
+                        bolsista=justificativa.bolsista,
+                        data=data_atual
+                    ).update(status='JUSTIFICADA', observacao='Justificativa aprovada')
+                data_atual += timedelta(days=1)
+                
+            messages.success(request, f'Justificativa de {justificativa.bolsista.nome} aprovada.')
+            
+        elif acao == 'rejeitar':
+            justificativa.status = 'REJEITADA'
+            motivo_rejeicao = request.POST.get('motivo_rejeicao', '')
+            if motivo_rejeicao:
+                justificativa.descricao = motivo_rejeicao 
+                justificativa.save()
+            
+            data_atual = justificativa.data_inicio
+            while data_atual <= justificativa.data_final:
+                if data_atual.weekday() < 5:
+                    Frequencia.objects.filter(
+                        bolsista=justificativa.bolsista,
+                        data=data_atual
+                    ).update(
+                        status='FALTA', 
+                        observacao=f'Justificativa indeferida: {motivo_rejeicao}'
+                    )
+                data_atual += timedelta(days=1)
+                
+            messages.warning(request, f'Justificativa de {justificativa.bolsista.nome} rejeitada.')
+        
+        return redirect('operacional:lista_justificativas_bolsista', bolsista_id=justificativa.bolsista.id)  
+    
+# QR CODE   
+class MonitorQRCodeView(TemplateView):
+    template_name = 'operacional/monitor_qrcode.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        token = gerar_token_qr()
+        context['qr_base64'] = gerar_imagem_qr(token)
+        context['token'] = token
+        return context
+
+# REGISTRAR PONTO VIA QR CODE
+class RegistrarPontoQRView(LoginNecessarioMixin, View):
+    @method_decorator(require_POST)
+    def post(self, request):
+        try:
+            data = json.loads(request.body)
+            token = data.get('token') 
+            matricula = str(request.user.username).strip() 
+
+            lat_usuario = data.get('latitude')
+            lon_usuario = data.get('longitude')
+
+            if not token or not validar_token_qr(token):
+                return JsonResponse({'sucesso': False, 'mensagem': 'QR Code expirado ou inválido.'}, status=400)
+            
+            IFRN_LAT = -6.146033783335836
+            IFRN_LON = -38.204406642013566
+            MAX_DISTANCIA_KM = 5.0
+
+            if lat_usuario is None or lon_usuario is None:
+                return JsonResponse({'sucesso': False, 'mensagem': 'Localização não fornecida.'}, status=400)
+
+            distancia = calcular_distancia_km(float(lat_usuario), float(lon_usuario), IFRN_LAT, IFRN_LON)
+            
+            if distancia > MAX_DISTANCIA_KM:
+                return JsonResponse({'sucesso': False, 'mensagem': f'Você está a {distancia:.1f}km do campus.'}, status=403)
+
+            bolsista = get_object_or_404(Bolsista, matricula=matricula)
+            freq = Frequencia()
+            freq_obj, mensagem = freq.registrar_frequencia(bolsista, origem=None, token=token) 
+
+            if freq_obj is None:
+                return JsonResponse({'sucesso': False, 'mensagem': mensagem}, status=400)
+
+            return JsonResponse({'sucesso': True, 'mensagem': mensagem, 'bolsista': bolsista.nome, 'status': freq_obj.status})
+            
+        except Exception as e:
+            return JsonResponse({'sucesso': False, 'mensagem': f'Erro: {str(e)}'}, status=500)
+
+class AutenticarPontoView(LoginRequiredMixin, TemplateView):
+    template_name = 'operacional/autenticar_ponto.html'
+    
+    # Define qual URL usar se o usuário não estiver logado
+    # O Django vai adicionar automaticamente ?next=/clockif/autenticar-ponto/?token=XYZ
+    login_url = 'users:login' 
+    
+    def get(self, request, *args, **kwargs):
+        token = request.GET.get('token')
+        
+        if not token or not validar_token_qr(token):
+            messages.error(request, 'QR Code inválido ou expirado.')
+            return redirect('users:login')
+            
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['token'] = self.request.GET.get('token')
+        context['matricula'] = self.request.user.username 
+        return context
+    
+
+# COMPROVANTES E RELATÓRIOS
+class ComprovantesMensaisView(LoginNecessarioMixin, View):
+    template_name = 'operacional/comprovantes_mensais.html'
+    
+    def get(self, request, bolsista_id=None):
+        usuario_id = request.session.get('usuario_id')
+        tipo_usuario = request.session.get('tipo_usuario')
+
+        if tipo_usuario == 'bolsista':
+            bolsista = get_object_or_404(Bolsista, id=usuario_id)
+        elif tipo_usuario == 'supervisor':
+            if bolsista_id is None:
+                return render(request, 'operacional/selecionar_bolsista_comprovantes.html', {
+                    'bolsistas': Bolsista.objects.all().order_by('nome')
+                })
+            bolsista = get_object_or_404(Bolsista, id=bolsista_id)
+        else:
+            return redirect('users:login')
+
+        hoje = timezone.localdate()
+
+        frequencias = (
+            Frequencia.objects.filter(bolsista=bolsista, data__lte=hoje)
+            .values('data__year', 'data__month')
+            .annotate(ultima_data=Max('data'))
+            .order_by('-data__year', '-data__month')
+        )
+        meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+
+        comprovantes = [{
+            'id': index,
+            'ano': registro['data__year'],
+            'mes': meses[registro['data__month'] - 1],
+            'numero_mes': registro['data__month'],
+            'programa': 'Apoio à Formação Estudantil (PF)',
+            'tipo': 'Folha de Frequência',
+            'ultima_atualizacao': registro['ultima_data'],
+            'finalizado': index > 1,
+        } for index, registro in enumerate(frequencias, start=1)]
+
+        return render(request, self.template_name, {
+            'comprovantes': comprovantes,
+            'bolsista': bolsista,
+            'supervisor_visualizando': tipo_usuario == 'supervisor',
+        })
+
+# RELATÓRIO DE FREQUÊNCIA
+class RelatorioFrequenciaView(LoginNecessarioMixin, View):
+    template_name = 'operacional/relatorio.html'
+    
+    def get(self, request, bolsista_id, ano=None, mes=None):
+        bolsista = get_object_or_404(Bolsista, id=bolsista_id)
+        hoje = timezone.localtime(timezone.now())
+
+        try:
+            ano = int(ano or request.GET.get('ano', hoje.year))
+            mes = int(mes or request.GET.get('mes', hoje.month))
+            if mes < 1 or mes > 12:
+                raise ValueError
+        except (ValueError, TypeError):
+            ano, mes = hoje.year, hoje.month
+
+        primeiro_dia = date(ano, mes, 1)
+        ultimo_dia = date(ano, mes, calendar.monthrange(ano, mes)[1])
+
+        registros = Frequencia.objects.filter(bolsista=bolsista, data__range=(primeiro_dia, ultimo_dia)).order_by('data')
+        token = gerar_token_qr()
+
+        return render(request, self.template_name, {
+            'registros': registros,
+            'bolsista': bolsista,
+            'mes': mes,
+            'ano': ano,
+            'supervisor': None,
+            'data_assinatura': hoje,
+            'data_emissao': hoje,
+            'codigo_verificador': str(bolsista.id).zfill(6),
+            'codigo_autenticacao': token,
+            'qr_code_url': f"data:image/png;base64,{gerar_imagem_qr(token)}" if token else None,
+        })
+
+# MINHAS TAREFAS
+class MinhasTarefasView(LoginNecessarioMixin, ListView):
+    model = TarefaBolsista
+    template_name = 'operacional/minhas_tarefas.html'
+    context_object_name = 'projetos'
+
+    @cached_property
+    def supervisor(self):
+        if self.request.session.get('tipo_usuario') == 'supervisor':
+            return get_object_or_404(Supervisor, pk=self.request.session.get('usuario_id'))
+        return None
+
+    def get_queryset(self):
+        usuario_id = self.request.session.get('usuario_id')
+        sup = self.supervisor
+
+        atualizar_status_tarefas(None if sup else usuario_id)
+
+        if sup:
+            projetos = Projeto.objects.select_related('categoria')
+            if not sup.is_supervisor_geral_projeto:
+                projetos = projetos.filter(responsaveis=sup)
+            projetos = projetos.annotate(
+                quantidade_tarefas=Count(
+                    'tarefas', filter=Q(tarefas__bolsa__isnull=True), distinct=True
+                )
+            ).order_by('nome')
+
+            return [{
+                'projeto__id': p.id,
+                'projeto__nome': p.nome,
+                'projeto__categoria__nome': p.categoria.nome,
+                'projeto__status_do_projeto': p.status_do_projeto,
+                'quantidade_tarefas': p.quantidade_tarefas,
+            } for p in projetos]
+
+        if usuario_id:
+            return ParticipacaoProjeto.objects.filter(
+                bolsista_id=usuario_id,
+                ativo=True
+            ).values(
+                'projeto__id', 'projeto__nome',
+                'projeto__categoria__nome', 'projeto__status_do_projeto'
+            ).annotate(
+                quantidade_tarefas=Count(
+                    'projeto__tarefas',
+                    filter=Q(
+                        projeto__tarefas__bolsista_id=usuario_id,
+                        projeto__tarefas__bolsa__isnull=True
+                    ),
+                    distinct=True
+                )
+            ).order_by('projeto__nome')
+
+        return ParticipacaoProjeto.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        usuario_id = self.request.session.get('usuario_id')
+        sup = self.supervisor
+
+        if sup:
+            # Bolsa.setores é M2M; Supervisor.setor é FK
+            bolsas = Bolsa.objects.filter(ativo=True).prefetch_related('setores')
+            if not sup.is_supervisor_geral_bolsa:
+                bolsas = bolsas.filter(setores=sup.setor_id) if sup.setor_id else bolsas.none()
+            bolsas = bolsas.annotate(
+                quantidade_tarefas=Count(
+                    'tarefas', filter=Q(tarefas__projeto__isnull=True), distinct=True
+                )
+            ).order_by('titulo')
+
+            context['bolsas'] = [{
+                'bolsa__id': b.id,
+                'bolsa__titulo': b.titulo,
+                'bolsa__ativo': b.ativo,
+                'bolsista__setor__id': None,
+                'bolsista__setor__nome': ', '.join(s.nome for s in b.setores.all()),
+                'quantidade_tarefas': b.quantidade_tarefas,
+            } for b in bolsas]
+
+        elif usuario_id:
+            context['bolsas'] = VinculoBolsistaBolsa.objects.filter(
+                bolsista_id=usuario_id,
+                ativo=True,
+                bolsa__ativo=True
+            ).values(
+                'bolsa__id', 'bolsa__titulo', 'bolsa__ativo',
+                'bolsista__setor__id', 'bolsista__setor__nome'
+            ).annotate(
+                quantidade_tarefas=Count(
+                    'bolsa__tarefas',
+                    filter=Q(
+                        bolsa__tarefas__bolsista_id=usuario_id,
+                        bolsa__tarefas__projeto__isnull=True
+                    ),
+                    distinct=True
+                )
+            ).order_by('bolsa__titulo')
+
+        else:
+            context['bolsas'] = VinculoBolsistaBolsa.objects.none()
+
+        return context
+
+# DETALHES MINHAS TAREFAS
+class DetalhesMinhasTarefasView(LoginNecessarioMixin, ListView):
+    model = TarefaBolsista
+    context_object_name = 'tarefas'
+
+    def get_template_names(self):
+        tipo = self.request.GET.get('tipo')
+
+        if tipo == 'projeto':
+            return ['operacional/projeto.html']
+
+        elif tipo == 'bolsa':
+            return ['operacional/detalhes_minhas_tarefas.html']
+
+        raise Http404
+
+    @cached_property
+    def objeto(self):
+        """Projeto ou Bolsa da URL, se o usuário logado tiver acesso. Senão, 404."""
+        tipo_usuario = self.request.session.get('tipo_usuario')
+        usuario_id = self.request.session.get('usuario_id')
+        tipo = self.request.GET.get('tipo')
+        objeto_id = self.kwargs.get('objeto_id')
+
+        if tipo == 'projeto':
+            if tipo_usuario == 'supervisor':
+                sup = get_object_or_404(Supervisor, pk=usuario_id)
+                if sup.is_supervisor_geral_projeto:
+                    return get_object_or_404(Projeto, pk=objeto_id)
+                # supervisor comum: só projetos em que ele é responsável
+                return get_object_or_404(Projeto, pk=objeto_id, responsaveis=sup)
+
+            projeto = get_object_or_404(Projeto, pk=objeto_id)
+            if not ParticipacaoProjeto.objects.filter(
+                bolsista_id=usuario_id, projeto=projeto, ativo=True
+            ).exists():
+                raise Http404
+            return projeto
+
+        if tipo == 'bolsa':
+            bolsa = get_object_or_404(Bolsa, pk=objeto_id)
+            if tipo_usuario == 'supervisor':
+                sup = get_object_or_404(Supervisor, pk=usuario_id)
+                # Bolsa.setores é M2M; Supervisor.setor é FK
+                permitido = sup.is_supervisor_geral_bolsa or bool(
+                    sup.setor_id and bolsa.setores.filter(pk=sup.setor_id).exists()
+                )
+            else:
+                permitido = VinculoBolsistaBolsa.objects.filter(
+                    bolsista_id=usuario_id, bolsa=bolsa, ativo=True, bolsa__ativo=True
+                ).exists()
+            if not permitido:
+                raise Http404
+            return bolsa
+
+        raise Http404
+
+    def get_queryset(self):
+        tipo_usuario = self.request.session.get('tipo_usuario')
+        usuario_id = self.request.session.get('usuario_id')
+        tipo = self.request.GET.get('tipo')
+
+        tarefas = TarefaBolsista.objects.select_related(
+            'bolsista', 'criado_por_bolsista'
+        ).prefetch_related('supervisores')
+
+        if tipo == 'projeto':
+            tarefas = tarefas.filter(projeto=self.objeto, bolsa__isnull=True)
+        else:
+            tarefas = tarefas.filter(bolsa=self.objeto, projeto__isnull=True)
+
+        if tipo_usuario == 'bolsista':
+            tarefas = tarefas.filter(bolsista_id=usuario_id)
+
+        return tarefas.order_by('-data_criacao')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['tipo'] = self.request.GET.get('tipo')
+        context['objeto'] = self.objeto
+        context['is_supervisor'] = self.request.session.get('tipo_usuario') == 'supervisor'
+        return context
+
+class DetalharTarefaView(LoginNecessarioMixin, DetailView):
+    model = TarefaBolsista
+    template_name = 'operacional/tarefa.html'
+    context_object_name = 'tarefa'
+
+    def get_queryset(self):
+        tipo_usuario = self.request.session.get('tipo_usuario')
+        usuario_id = self.request.session.get('usuario_id')
+
+        tarefas = TarefaBolsista.objects.select_related(
+            'bolsista',
+            'projeto',
+            'bolsa',
+            'criado_por_bolsista'
+        ).prefetch_related(
+            'supervisores',
+            'projeto__responsaveis',
+            'bolsa__setores'
+        )
+
+        if tipo_usuario == 'bolsista':
+            return tarefas.filter(
+                bolsista_id=usuario_id
+            )
+
+        if tipo_usuario == 'supervisor':
+            sup = get_object_or_404(
+                Supervisor,
+                pk=usuario_id
+            )
+
+            acesso = Q(supervisores=sup)
+
+            # Projetos
+            if sup.is_supervisor_geral_projeto:
+                acesso |= Q(projeto__isnull=False)
+            else:
+                acesso |= Q(projeto__responsaveis=sup)
+
+            # Bolsas
+            if sup.is_supervisor_geral_bolsa:
+                acesso |= Q(bolsa__isnull=False)
+            elif sup.setor_id:
+                acesso |= Q(
+                    bolsa__setores=sup.setor_id,
+                    bolsista__setor_id=sup.setor_id
+                )
+
+            return tarefas.filter(acesso).distinct()
+
+        return TarefaBolsista.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context['is_supervisor'] = (
+            self.request.session.get('tipo_usuario') == 'supervisor'
+        )
+
+        return context
+
+# ADICIONAR TAREFAS
+class AdicionarTarefasView(LoginNecessarioMixin, CreateView):
+    model = TarefaBolsista
+    form_class = NovaTarefaForm
+    template_name = 'operacional/adicionar_tarefa.html'
+    success_url = reverse_lazy('operacional:minhas_tarefas')
+
+    def get_bolsista(self):
+        return Bolsista.objects.get(matricula=self.request.user.username)
+
+    def get_tipo(self):
+        return (self.request.GET.get('tipo') or self.request.POST.get('tipo') or 'projeto')
+
+    def get_objeto_id(self):
+        return (self.request.GET.get('objeto_id') or self.request.POST.get('objeto_id'))
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+
+        bolsista = self.get_bolsista()
+        tipo = self.get_tipo()
+        objeto_id = self.get_objeto_id()
+
+        projeto = None
+
+        if tipo == 'projeto':
+            participacao = get_object_or_404(ParticipacaoProjeto.objects.select_related('projeto'), bolsista=bolsista,      projeto_id=objeto_id, ativo=True)
+            projeto = participacao.projeto
+
+        kwargs['bolsista'] = bolsista
+        kwargs['tipo'] = tipo
+        kwargs['projeto'] = projeto
+
+        return kwargs
+
+    def form_valid(self, form):
+        bolsista = self.get_bolsista()
+        tipo = self.get_tipo()
+        objeto_id = self.get_objeto_id()
+
+        form.instance.bolsista = bolsista
+        form.instance.criado_por_bolsista = bolsista
+
+        if tipo == 'bolsa':
+            vinculo = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, bolsa_id=objeto_id, ativo=True, bolsa__ativo=True).select_related('bolsa').first()
+
+            if not vinculo:
+                form.add_error(
+                    None, 
+                    'Você não possui vínculo ativo com esta bolsa.'
+                )
+                return self.form_invalid(form)
+
+            form.instance.bolsa = vinculo.bolsa
+            form.instance.projeto = None
+
+        elif tipo == 'projeto':
+            participacao = ParticipacaoProjeto.objects.filter(bolsista=bolsista, projeto_id=objeto_id, ativo=True).first()
+
+            if not participacao:
+                form.add_error(
+                    None,
+                    'Você não possui participação ativa neste projeto.'
+                )
+                return self.form_invalid(form)
+
+            form.instance.projeto = participacao.projeto
+            form.instance.bolsa = None
+        
+        data_limite = timezone.localtime(form.instance.data_limite)
+        agora = timezone.localtime(timezone.now())
+
+        if data_limite <= agora:
+            form.instance.status = 'PENDENTE'
+        else:
+            form.instance.status = 'EM_ANDAMENTO'
+
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        tipo = self.get_tipo()
+        bolsista = self.get_bolsista()
+
+        context['tipo'] = tipo
+
+        if tipo == 'bolsa':
+            context['setor'] = bolsista.setor
+
+        elif tipo == 'projeto':
+            objeto_id = self.get_objeto_id()
+
+            participacao = get_object_or_404(ParticipacaoProjeto.objects.select_related('projeto'), bolsista=bolsista, projeto_id=objeto_id, ativo=True)
+
+            context['projeto'] = participacao.projeto
+
+        return context
+    
+# MINHA AGENDA        
+class MinhaAgendaView(LoginNecessarioMixin, ListView):
+    model = AgendaBolsista
+    template_name = 'operacional/minha_agenda.html'
+    context_object_name = 'agendas'
+
+    def get_periodo(self):
+        hoje = date.today()
+
+        try:
+            ano = int(self.request.GET.get('ano', hoje.year))
+            mes = int(self.request.GET.get('mes', hoje.month))
+            date(ano, mes, 1)
+
+        except (TypeError, ValueError):
+            ano, mes = hoje.year, hoje.month
+
+        return ano, mes
+
+    def get_queryset(self):
+        usuario_id = self.request.session.get('usuario_id')
+
+        if usuario_id:
+            atualizar_status_tarefas(usuario_id)
+    
+        if not usuario_id:
+            return AgendaBolsista.objects.none()
+
+        ano, mes = self.get_periodo()
+
+        return AgendaBolsista.objects.filter(
+            bolsista_id=usuario_id,
+            data__year=ano,
+            data__month=mes
+        ).order_by('data', 'hora')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        usuario_id = self.request.session.get('usuario_id')
+        ano, mes = self.get_periodo()
+        hoje = date.today()
+
+        tarefas_por_dia = defaultdict(list)
+
+        for agenda in context['agendas']:
+            tarefas_por_dia[agenda.data].append({
+                'titulo': agenda.titulo,
+                'descricao': agenda.descricao,
+                'hora': agenda.hora,
+                'status': agenda.status,
+                'origem': 'agenda',
+            })
+
+        if usuario_id:
+            tarefas = TarefaBolsista.objects.filter(
+                bolsista_id=usuario_id,
+                data_limite__year=ano,
+                data_limite__month=mes
+            ).exclude(
+                data_limite__isnull=True
+            )
+
+            for tarefa in tarefas:
+                data_limite = timezone.localtime(tarefa.data_limite)
+
+                data_tarefa = data_limite.date()
+
+                status = {
+                    'PENDENTE': 'pendente',
+                    'EM_ANDAMENTO': 'em_andamento',
+                    'CONCLUIDA': 'concluida',
+                    'CANCELADA': 'cancelada',
+                }.get(tarefa.status, 'pendente')
+
+                tarefas_por_dia[data_tarefa].append({
+                    'titulo': tarefa.titulo,
+                    'descricao': tarefa.descricao,
+                    'hora': data_limite.time(),
+                    'status': status,
+                    'origem': 'tarefa',
+                })
+
+        for itens in tarefas_por_dia.values():
+            itens.sort(
+                key=lambda item: (
+                    item['hora'] is None,
+                    item['hora'] or time.min
+                )
+            )
+
+        dias = []
+
+        for d in calendar.Calendar(firstweekday=6).itermonthdates(ano, mes):
+            no_mes = d.month == mes
+
+            dias.append({'data': d, 'no_mes': no_mes, 'fim_de_semana': d.weekday() >= 5, 'hoje': d == hoje,  'tarefas': tarefas_por_dia.get(d, []) if no_mes else [],})
+
+        context.update({'dias': dias, 'mes_nome': MESES[mes], 'ano': ano})
+
+        return context
 
 
-def calcular_dias_uteis_mes(ano, mes):
-    """Dias letivos do mês: desconta fins de semana, feriados, recesso e provas finais."""
-    total = calendar.monthrange(ano, mes)[1]
-    return total - len(observacoes_do_mes(ano, mes))
 
 
-def preencher_dias_retroativos(bolsista_id, data_referencia):
-    ano, mes = data_referencia.year, data_referencia.month
-    ontem = data_referencia - timedelta(days=1)
 
-    ultimo = ontem.day if ontem.month == mes else 0
-    dias_passados = [date(ano, mes, d) for d in range(1, ultimo + 1)]
-    if not dias_passados:
-        return
 
-    dias_especiais = observacoes_do_mes(ano, mes)
 
-    existentes = set(
-        Frequencia.objects.filter(bolsista_id=bolsista_id, data__in=dias_passados)
-        .values_list('data', flat=True)
-    )
-    novos = []
-    for dia in dias_passados:
-        if dia in existentes:
-            continue
-        obs = dias_especiais.get(dia)
-        novos.append(Frequencia(
-            bolsista_id=bolsista_id,
-            data=dia,
-            status='' if obs else 'FALTA',
-            observacao=obs,
-        ))
-    Frequencia.objects.bulk_create(novos)
 
-    for obs in set(dias_especiais.values()):
-        datas = [d for d in dias_passados if dias_especiais.get(d) == obs]
-        if not datas:
-            continue
-        Frequencia.objects.filter(
-            Q(observacao__isnull=True)
-            | Q(observacao='')
-            | Q(observacao__startswith='Ausência')
-            | Q(observacao='Fim de Semana'),
-            bolsista_id=bolsista_id,
-            data__in=datas,
-            hora_entrada__isnull=True,
-            status__in=['FALTA', 'Falta', 'Concluida'],
-        ).update(status='', observacao=obs)
+
+
+
+
+
+
+
+

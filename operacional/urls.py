@@ -34,6 +34,7 @@ urlpatterns = [
     
     path("monitor-qrcode/", views.MonitorQRCodeView.as_view(), name="monitor_qrcode"),
     path("registrar-ponto-qr/", views.RegistrarPontoQRView.as_view(), name="registrar_ponto_qr"),
+    path("autenticar-ponto/", views.AutenticarPontoView.as_view(), name="autenticar_ponto"),
     
     path("comprovantes/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais"),
     path("comprovantes/<int:bolsista_id>/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais_bolsista"),
@@ -41,5 +42,15 @@ urlpatterns = [
     path("relatorio/<int:bolsista_id>/<int:ano>/<int:mes>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia_periodo"),
     path('relatorio/pdf/<int:bolsista_id>/<int:mes>/<int:ano>/', views.gerar_pdf_frequencia, name='gerar_pdf'),
 
-    path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
+    path(
+        'clockif/detalhes-minhas-tarefas/<int:objeto_id>/',
+        views.DetalhesMinhasTarefasView.as_view(),
+        name='detalhes_minhas_tarefas'
+    ),
+
+    path(
+        'clockif/tarefa/<int:pk>/',
+        views.DetalharTarefaView.as_view(),
+        name='detalhar_tarefa'
+),
 ]

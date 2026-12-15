@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block main %}
+<div class="container" style="max-width: 500px; margin: 50px auto; text-align: center;">
+    <h2>Registrando Ponto</h2>
+    <p>Olá, <strong>{{ request.user.first_name }}</strong> ({{ matricula }})</p>
+    <p id="status-mensagem" style="margin-top: 20px; font-weight: bold; color: blue;">
+        Obtendo sua localização...
+    </p>
+
+    <div id="config"
+         data-token="{{ token }}"
+         data-matricula="{{ matricula }}"
+         data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
+         data-redirect-url="{% url 'operacional:frequencia' %}"
+         data-csrf="{{ csrf_token }}"
+         style="display: none;"></div>
+</div>
+
+<script src="{% static 'operacional/js/autenticar_ponto.js' %}"></script>
+{% endblock %}
