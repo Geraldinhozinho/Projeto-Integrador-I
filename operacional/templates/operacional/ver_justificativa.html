@@ -132,7 +132,7 @@
 
         <!-- Modal de Indeferimento (só renderiza se estiver pendente) -->
         {% if is_supervisor and justificativa.status == 'PENDENTE' %}
-        <div id="modalIndeferir" class="modal-overlay">
+        <div id="modalIndeferir" class="modal-overlay" style="display: none;">
             <div class="modal-box">
                 <h3 class="modal-titulo-rejeitar">Indeferir Justificativa</h3>
                 <p class="modal-texto">Informe o motivo do indeferimento:</p>
