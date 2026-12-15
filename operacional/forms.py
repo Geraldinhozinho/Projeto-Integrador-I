@@ -105,7 +105,6 @@ class NovaTarefaForm(forms.ModelForm):
 
                 self.fields['projeto'].initial = projeto
 
-                # Impede que o usuário troque o projeto selecionado.
                 self.fields['projeto'].disabled = True
 
             else:
@@ -173,6 +172,88 @@ class NovaTarefaForm(forms.ModelForm):
             }),
         }
     
+class EditarTarefaBolsaForm(forms.ModelForm):
+    class Meta:
+        model = TarefaBolsista
+        fields = [
+            'titulo',
+            'descricao',
+            'data_limite',
+            'prioridade',
+            'status',
+            'anexo'
+        ]
+
+        labels = {
+            'titulo': 'Título',
+            'descricao': 'Descrição',
+            'anexo': 'Anexo',
+            'data_limite': 'Data Limite',
+            'prioridade': 'Prioridade',
+            'status': 'Status',
+        }
+
+        widgets = {
+            'titulo': forms.TextInput(attrs={'class': 'form-control'}),
+            'descricao': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 4
+            }),
+            'data_limite': forms.DateTimeInput(
+                format='%Y-%m-%dT%H:%M',
+                attrs={
+                    'type': 'datetime-local',
+                    'class': 'form-control'
+                }
+            ),
+            'prioridade': forms.Select(attrs={'class': 'form-control'}),
+            'status': forms.Select(attrs={'class': 'form-control'}),
+            'anexo': forms.ClearableFileInput(attrs={
+                'class': 'form-control-file'
+            }),
+        }    
+   
+class EditarTarefaProjetoForm(forms.ModelForm):
+    class Meta:
+        model = TarefaBolsista
+        fields = [
+            'titulo',
+            'descricao',
+            'data_limite',
+            'prioridade',
+            'status',
+            'anexo'
+        ]
+
+        labels = {
+            'titulo': 'Título',
+            'descricao': 'Descrição',
+            'anexo': 'Anexo',
+            'data_limite': 'Data Limite',
+            'prioridade': 'Prioridade',
+            'status': 'Status',
+        }
+
+        widgets = {
+            'titulo': forms.TextInput(attrs={'class': 'form-control'}),
+            'descricao': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 4
+            }),
+            'data_limite': forms.DateTimeInput(
+                format='%Y-%m-%dT%H:%M',
+                attrs={
+                    'type': 'datetime-local',
+                    'class': 'form-control'
+                }
+            ),
+            'prioridade': forms.Select(attrs={'class': 'form-control'}),
+            'status': forms.Select(attrs={'class': 'form-control'}),
+            'anexo': forms.ClearableFileInput(attrs={
+                'class': 'form-control-file'
+            }),
+        }
+ 
 class CalendarioAcademicoForm(forms.ModelForm):
     class Meta:
         model = CalendarioAcademico

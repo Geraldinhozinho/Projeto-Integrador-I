@@ -30,7 +30,7 @@ from django.views.generic import CreateView, RedirectView, TemplateView, ListVie
 
 from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa)
 
-from .forms import CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm, SetorForm, ProjetoForm, NovoBolsistaForm, NovoSupervisorForm
+from .forms import CalendarioAcademicoForm, EditarTarefaProjetoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm, EditarTarefaBolsaForm, SetorForm, ProjetoForm, NovoBolsistaForm, NovoSupervisorForm
 from .mixins import LoginNecessarioMixin
 
 from .utils.utils import calcular_distancia_km
@@ -988,7 +988,6 @@ class MinhasTarefasView(LoginNecessarioMixin, ListView):
         sup = self.supervisor
 
         if sup:
-            # Bolsa.setores é M2M; Supervisor.setor é FK
             bolsas = Bolsa.objects.filter(ativo=True).prefetch_related('setores')
             if not sup.is_supervisor_geral_bolsa:
                 bolsas = bolsas.filter(setores=sup.setor_id) if sup.setor_id else bolsas.none()
@@ -1219,7 +1218,6 @@ class DetalharTarefaBolsaView(LoginNecessarioMixin, DetailView):
 
         return context
     
-
 # ADICIONAR TAREFAS
 class AdicionarTarefasView(LoginNecessarioMixin, CreateView):
     model = TarefaBolsista
@@ -1319,6 +1317,84 @@ class AdicionarTarefasView(LoginNecessarioMixin, CreateView):
 
         return context
     
+# EDITAR TAREFAS BOLSA
+class EditarTarefaBolsaView(LoginNecessarioMixin, UpdateView):
+    model = TarefaBolsista
+    form_class = EditarTarefaBolsaForm
+    template_name = 'operacional/adicionar_tarefa.html'
+
+    def get_success_url(self):
+        return reverse(
+            'operacional:detalhar_tarefa_bolsa',
+            kwargs={'pk': self.object.pk}
+        )
+
+    def get_queryset(self):
+        usuario_id = self.request.session.get('usuario_id')
+        tipo_usuario = self.request.session.get('tipo_usuario')
+
+        if tipo_usuario == 'bolsista':
+            return TarefaBolsista.objects.filter(bolsista_id=usuario_id)
+
+        elif tipo_usuario == 'supervisor':
+            sup = get_object_or_404(Supervisor, pk=usuario_id)
+            acesso = Q(supervisores=sup)
+
+            if sup.is_supervisor_geral_projeto:
+                acesso |= Q(projeto__isnull=False)
+
+            if sup.is_supervisor_geral_bolsa:
+                acesso |= Q(bolsa__isnull=False)
+
+            elif sup.setor_id:
+                acesso |= Q(
+                    bolsa__setores=sup.setor_id,
+                    bolsista__setor_id=sup.setor_id
+                )
+
+            return TarefaBolsista.objects.filter(acesso).distinct()
+
+        return TarefaBolsista.objects.none()    
+
+# EDITAR TAREFAS PROJETO
+class EditarTarefaProjetoView(LoginNecessarioMixin, UpdateView):
+    model = TarefaBolsista
+    form_class = EditarTarefaProjetoForm
+    template_name = 'operacional/adicionar_tarefa.html'
+
+    def get_success_url(self):
+        return reverse(
+            'operacional:detalhar_tarefa_projeto',
+            kwargs={'pk': self.object.pk}
+        )
+
+    def get_queryset(self):
+        usuario_id = self.request.session.get('usuario_id')
+        tipo_usuario = self.request.session.get('tipo_usuario')
+
+        if tipo_usuario == 'bolsista':
+            return TarefaBolsista.objects.filter(bolsista_id=usuario_id)
+
+        elif tipo_usuario == 'supervisor':
+            sup = get_object_or_404(Supervisor, pk=usuario_id)
+            acesso = Q(supervisores=sup)
+
+            if sup.is_supervisor_geral_projeto:
+                acesso |= Q(projeto__isnull=False)
+
+            if sup.is_supervisor_geral_bolsa:
+                acesso |= Q(bolsa__isnull=False)
+
+            elif sup.setor_id:
+                acesso |= Q(
+                    bolsa__setores=sup.setor_id,
+                    bolsista__setor_id=sup.setor_id
+                )
+
+            return TarefaBolsista.objects.filter(acesso).distinct()
+
+        return TarefaBolsista.objects.none()
+
 # MINHA AGENDA        
 class MinhaAgendaView(LoginNecessarioMixin, ListView):
     model = AgendaBolsista

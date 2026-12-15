@@ -15,6 +15,7 @@
 .layout {
     display: flex;
     flex: 1;
+    position: relative;
 }
 
 
@@ -26,6 +27,13 @@ header {
     padding: 1.3rem;
     width: 270px;
     flex-shrink: 0; 
+    box-shadow: 4px 0px 12px rgba(10, 20, 30, 0.25),
+                0px 12px 41px rgba(10, 20, 30, 0.15);
+}
+
+header {
+    position: relative;
+    z-index: 100;
 }
 
 #topo{
@@ -63,6 +71,7 @@ header {
 
 #botao_sino{
     position: relative;
+
 }
 
 #group_user{
@@ -317,6 +326,74 @@ footer {
     margin-top: 30px;
 }
 
+
+#toggle-sidebar img {
+    width: 24px;
+    height: 24px;
+     
+}
+
+header {
+    transition: width 0.3s ease, min-width 0.3s ease, padding 0.3s ease;
+}
+
+.layout.sidebar-recolhida header {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+.layout.sidebar-recolhida .area-principal {
+    flex: 1;
+    min-width: 0;
+}
+.layout {
+    position: relative;
+}
+
+.layout.sidebar-recolhida header {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+#toggle-sidebar {
+    position: absolute;
+    top: 50%;
+    left: 280px;
+    transform: translate(-50%, -50%);
+    z-index: 1000;
+
+    border: none;
+    background: transparent;
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition: left 0.3s ease;
+}
+
+
+#opcoes1,
+#opcoes_supervisor {
+    display: none;
+}
+
+#opcoes1 a.item-selecionado,
+#opcoes_supervisor a.item-selecionado {
+    color: #206f13;
+}
+
+.sidebar-inicial-recolhida .layout header {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
 
 :root{
     --white: #fff;
