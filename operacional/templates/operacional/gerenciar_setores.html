@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gerenciar Setores{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/setores.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="setores-page">
+
+    <div class="setores-breadcrumb">
+        Início &gt; Gerenciar Setores
+    </div>
+
+    <div class="setores-header">
+        <div>
+            <h1>Gerenciar Setores</h1>
+            <p>Setores onde bolsistas e supervisores atuam.</p>
+        </div>
+
+        <a class="btn-novo-setor" href="{% url 'operacional:criar_setor' %}">
+            <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+            Novo setor
+        </a>
+    </div>
+
+    {% for message in messages %}
+        <p class="setores-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <details class="setores-panel" open>
+        <summary>Setores cadastrados</summary>
+
+        <div class="setores-content">
+            <div class="tabela-container">
+                <table class="setores-table">
+
+                    <thead>
+                        <tr>
+                            <th>Setor</th>
+                            <th>Supervisores</th>
+                            <th>Bolsistas</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for setor in setores %}
+                            <tr>
+                                <td>{{ setor.nome }}</td>
+                                <td>{{ setor.total_supervisores }}</td>
+                                <td>{{ setor.total_bolsistas }}</td>
+                                <td>
+                                    <a class="btn-detalhar" href="{% url 'operacional:detalhar_setor' setor.pk %}">Detalhar</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="setores-vazio">Ainda não há setores cadastrados.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </details>
+
+</div>
+{% endblock %}

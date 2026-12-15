@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.contrib.auth.mixins import LoginRequiredMixin
-
+from django.contrib.auth import get_user_model
 from django.urls import reverse, reverse_lazy
 from django.conf import settings
 
@@ -26,11 +26,11 @@ import json
 import calendar
 import holidays
 
-from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View
+from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View, UpdateView
 
 from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa)
 
-from .forms import CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm
+from .forms import CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm, SetorForm, ProjetoForm
 from .mixins import LoginNecessarioMixin
 
 from .utils.utils import calcular_distancia_km
@@ -1378,18 +1378,157 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
 
         return context
 
+class SupervisorGeralBolsaNecessarioMixin:
+    """Só o supervisor geral de bolsa gerencia setores."""
+    def dispatch(self, request, *args, **kwargs):
+        if (
+            not request.user.is_authenticated
+            or request.session.get('tipo_usuario') != 'supervisor'
+            or not request.session.get('usuario_id')
+        ):
+            return redirect('users:login')
+
+        supervisor = Supervisor.objects.filter(
+            pk=request.session.get('usuario_id')
+        ).first()
+        if not supervisor or not supervisor.is_supervisor_geral_bolsa:
+            messages.error(request, 'Apenas o supervisor geral de bolsa pode gerenciar setores.')
+            return redirect('operacional:index')
+
+        return super().dispatch(request, *args, **kwargs)
+
+class GerenciarSetoresView(SupervisorGeralBolsaNecessarioMixin, ListView):
+    model = Setor
+    template_name = 'operacional/gerenciar_setores.html'
+    context_object_name = 'setores'
+
+    def get_queryset(self):
+        return Setor.objects.annotate(
+            total_supervisores=Count('supervisores', distinct=True),
+            total_bolsistas=Count('bolsistas', distinct=True),
+        ).order_by('nome')
 
 
+class CriarSetorView(SupervisorGeralBolsaNecessarioMixin, CreateView):
+    model = Setor
+    form_class = SetorForm
+    template_name = 'operacional/criar_setor.html'
+    success_url = reverse_lazy('operacional:gerenciar_setores')
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Setor cadastrado com sucesso.')
+        return super().form_valid(form)
 
 
+class DetalharSetorView(SupervisorGeralBolsaNecessarioMixin, DetailView):
+    model = Setor
+    template_name = 'operacional/detalhar_setor.html'
+    context_object_name = 'setor'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        setor = self.object
+
+        bolsistas = list(setor.bolsistas.order_by('matricula'))
+
+        # Bolsista.nome é uma property que consulta o User; busco todos de uma vez
+        User = get_user_model()
+        nomes = dict(
+            User.objects.filter(
+                username__in=[str(b.matricula) for b in bolsistas]
+            ).values_list('username', 'first_name')
+        )
+        for b in bolsistas:
+            b.nome_exibicao = nomes.get(str(b.matricula)) or f'Bolsista {b.matricula}'
+
+        context['supervisores'] = setor.supervisores.order_by('nome')
+        context['bolsistas'] = bolsistas
+        return context
+
+class SupervisorGeralProjetoNecessarioMixin:
+    """Só o supervisor geral de projeto gerencia projetos."""
+    def dispatch(self, request, *args, **kwargs):
+        if (
+            not request.user.is_authenticated
+            or request.session.get('tipo_usuario') != 'supervisor'
+            or not request.session.get('usuario_id')
+        ):
+            return redirect('users:login')
+
+        supervisor = Supervisor.objects.filter(
+            pk=request.session.get('usuario_id')
+        ).first()
+        if not supervisor or not supervisor.is_supervisor_geral_projeto:
+            messages.error(request, 'Apenas o supervisor geral de projeto pode gerenciar projetos.')
+            return redirect('operacional:index')
+
+        return super().dispatch(request, *args, **kwargs)
 
 
+# GERENCIAR PROJETOS
+class GerenciarProjetosView(SupervisorGeralProjetoNecessarioMixin, ListView):
+    model = Projeto
+    template_name = 'operacional/gerenciar_projetos.html'
+    context_object_name = 'projetos'
+
+    def get_queryset(self):
+        return Projeto.objects.select_related('categoria').annotate(
+            total_responsaveis=Count('supervisores_comuns', distinct=True),
+            total_bolsistas=Count(
+                'participacoes',
+                filter=Q(participacoes__ativo=True),
+                distinct=True,
+            ),
+        ).order_by('nome')
 
 
+class CriarProjetoView(SupervisorGeralProjetoNecessarioMixin, CreateView):
+    model = Projeto
+    form_class = ProjetoForm
+    template_name = 'operacional/criar_projeto.html'
+    success_url = reverse_lazy('operacional:gerenciar_projetos')
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Projeto cadastrado com sucesso.')
+        return super().form_valid(form)
 
 
+class DetalharProjetoView(SupervisorGeralProjetoNecessarioMixin, DetailView):
+    model = Projeto
+    template_name = 'operacional/detalhar_projeto.html'
+    context_object_name = 'projeto'
 
+    def get_queryset(self):
+        return Projeto.objects.select_related('categoria')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        projeto = self.object
 
+        participacoes = list(
+            projeto.participacoes.select_related('bolsista').order_by('bolsista__matricula')
+        )
 
+        # Bolsista.nome é uma property que consulta o User; busco todos de uma vez
+        User = get_user_model()
+        nomes = dict(
+            User.objects.filter(
+                username__in=[str(p.bolsista.matricula) for p in participacoes]
+            ).values_list('username', 'first_name')
+        )
+        for p in participacoes:
+            p.nome_exibicao = nomes.get(str(p.bolsista.matricula)) or f'Bolsista {p.bolsista.matricula}'
 
+        context['responsaveis'] = projeto.responsaveis.order_by('nome')
+        context['participacoes'] = participacoes
+        return context
+
+class EditarProjetoView(SupervisorGeralProjetoNecessarioMixin, UpdateView):
+    model = Projeto
+    form_class = ProjetoForm
+    template_name = 'operacional/criar_projeto.html'  # reaproveita o mesmo template
+    success_url = reverse_lazy('operacional:gerenciar_projetos')
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Projeto atualizado com sucesso.')
+        return super().form_valid(form)

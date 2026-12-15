@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Setor {{ setor.nome }}{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/setores.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="setores-page">
+
+    <div class="setores-breadcrumb">
+        Início &gt; <a href="{% url 'operacional:gerenciar_setores' %}">Gerenciar Setores</a> &gt; {{ setor.nome }}
+    </div>
+
+    <div class="setores-header">
+        <div>
+            <h1>{{ setor.nome }}</h1>
+            <p>Supervisores e bolsistas vinculados a este setor.</p>
+        </div>
+    </div>
+
+    {% for message in messages %}
+        <p class="setores-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <details class="setores-panel" open>
+        <summary>Supervisores ({{ supervisores|length }})</summary>
+
+        <div class="setores-content">
+            <div class="tabela-container">
+                <table class="setores-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Matrícula</th>
+                            <th>E-mail</th>
+                            <th>Situação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for supervisor in supervisores %}
+                            <tr>
+                                <td>{{ supervisor.nome }}</td>
+                                <td>{{ supervisor.matricula }}</td>
+                                <td>{{ supervisor.email }}</td>
+                                <td>
+                                    <span class="situacao {% if supervisor.ativo %}ativo{% else %}inativo{% endif %}">
+                                        {% if supervisor.ativo %}Ativo{% else %}Inativo{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="setores-vazio">Nenhum supervisor vinculado a este setor.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+
+    <details class="setores-panel" open>
+        <summary>Bolsistas ({{ bolsistas|length }})</summary>
+
+        <div class="setores-content">
+            <div class="tabela-container">
+                <table class="setores-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Matrícula</th>
+                            <th>Situação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bolsista in bolsistas %}
+                            <tr>
+                                <td>{{ bolsista.nome_exibicao }}</td>
+                                <td>{{ bolsista.matricula }}</td>
+                                <td>
+                                    <span class="situacao {% if bolsista.ativo %}ativo{% else %}inativo{% endif %}">
+                                        {% if bolsista.ativo %}Ativo{% else %}Inativo{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="setores-vazio">Nenhum bolsista vinculado a este setor.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+
+</div>
+{% endblock %}

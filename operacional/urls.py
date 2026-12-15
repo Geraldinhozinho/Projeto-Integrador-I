@@ -43,6 +43,15 @@ urlpatterns = [
     path("relatorio/<int:bolsista_id>/<int:ano>/<int:mes>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia_periodo"),
     path('relatorio/pdf/<int:bolsista_id>/<int:mes>/<int:ano>/', views.gerar_pdf_frequencia, name='gerar_pdf'),
 
+    path('setores/', views.GerenciarSetoresView.as_view(), name='gerenciar_setores'),
+    path('setores/novo/', views.CriarSetorView.as_view(), name='criar_setor'),
+    path('setores/<int:pk>/', views.DetalharSetorView.as_view(), name='detalhar_setor'),
+
+    path('projetos/', views.GerenciarProjetosView.as_view(), name='gerenciar_projetos'),
+    path('projetos/novo/', views.CriarProjetoView.as_view(), name='criar_projeto'),
+    path('projetos/<int:pk>/', views.DetalharProjetoView.as_view(), name='detalhar_projeto'),
+    path('projetos/<int:pk>/editar/', views.EditarProjetoView.as_view(), name='editar_projeto'),
+
     # path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
 #     path(
 #         'clockif/detalhes-minhas-tarefas/<int:objeto_id>/',

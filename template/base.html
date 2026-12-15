@@ -118,12 +118,12 @@
                                     <a href="{% url 'operacional:minha_agenda' %}">Minha Agenda</a>
 
                                     {% if request.session.tipo_supervisor == 'geral_bolsa' %}
-                                    <a href="#">Gerenciar Setores</a>
+                                    <a href="{% url 'operacional:gerenciar_setores' %}">Gerenciar Setores</a>
                                     <a href="#">Gerenciar Supervisores</a>
                                     {% endif %}
 
                                     {% if request.session.tipo_supervisor == 'geral_projeto' %}
-                                    <a href="#">Gerenciar Projetos</a>
+                                    <a href="{% url 'operacional:gerenciar_projetos' %}">Gerenciar Projetos</a>
                                     <a href="#">Gerenciar Responsáveis</a>
                                     {% endif %}
                                 </div>

@@ -1,6 +1,7 @@
 from django import forms
 from django.utils import timezone
-from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista, CalendarioAcademico
+from django.db.models import Q
+from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista, CalendarioAcademico, Setor, Supervisor
 
 class JustificativaForm(forms.ModelForm):
     MOTIVO_CHOICES = [
@@ -194,3 +195,80 @@ class CalendarioAcademicoForm(forms.ModelForm):
                 'class': 'form-control',
             }),
         }
+
+class SetorForm(forms.ModelForm):
+    class Meta:
+        model = Setor
+        fields = ['nome']
+        labels = {'nome': 'Nome do setor'}
+        widgets = {
+            'nome': forms.TextInput(attrs={'placeholder': 'Ex: Biblioteca'}),
+        }
+
+    def clean_nome(self):
+        nome = self.cleaned_data['nome'].strip()
+        if Setor.objects.filter(nome__iexact=nome).exists():
+            raise forms.ValidationError('Já existe um setor com esse nome.')
+        return nome
+
+class ProjetoForm(forms.ModelForm):
+    responsaveis = forms.ModelMultipleChoiceField(
+        queryset=Supervisor.objects.filter(ativo=True, setor__isnull=True).order_by('nome'),
+        required=False,
+        label='Responsáveis',
+        help_text='Segure Ctrl (ou Cmd) para selecionar mais de um.',
+    )
+
+    class Meta:
+        model = Projeto
+        fields = [
+            'nome', 'numero_edital', 'categoria', 'status_do_projeto',
+            'quantidade_bolsistas_remunerados', 'carga_horaria_semanal',
+            'data_inicio', 'data_fim', 'descricao',
+        ]
+        labels = {
+            'nome': 'Nome do projeto',
+            'numero_edital': 'Número do edital',
+            'categoria': 'Categoria',
+            'status_do_projeto': 'Status',
+            'quantidade_bolsistas_remunerados': 'Bolsistas remunerados',
+            'carga_horaria_semanal': 'Carga horária semanal',
+            'data_inicio': 'Data de início',
+            'data_fim': 'Data de fim',
+            'descricao': 'Descrição',
+        }
+        widgets = {
+            'data_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'data_fim': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'descricao': forms.Textarea(attrs={'rows': 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        qs = Q(ativo=True, setor__isnull=True)
+        if self.instance.pk:
+            # mantém responsáveis atuais, mesmo inativos, para não perdê-los ao salvar
+            qs |= Q(pk__in=self.instance.responsaveis.values_list('pk', flat=True))
+            self.fields['responsaveis'].initial = self.instance.responsaveis.all()
+        self.fields['responsaveis'].queryset = Supervisor.objects.filter(qs).order_by('nome')
+
+    def clean(self):
+        cleaned = super().clean()
+        inicio = cleaned.get('data_inicio')
+        fim = cleaned.get('data_fim')
+        qtd = cleaned.get('quantidade_bolsistas_remunerados')
+        carga = cleaned.get('carga_horaria_semanal')
+
+        if inicio and fim and fim < inicio:
+            self.add_error('data_fim', 'A data de fim deve ser igual ou posterior à data de início.')
+        if qtd is not None and qtd < 0:
+            self.add_error('quantidade_bolsistas_remunerados', 'Informe um valor igual ou maior que zero.')
+        if carga is not None and carga <= 0:
+            self.add_error('carga_horaria_semanal', 'A carga horária semanal deve ser maior que zero.')
+        return cleaned
+
+    def save(self, commit=True):
+        projeto = super().save(commit=commit)
+        if commit:
+            projeto.responsaveis.set(self.cleaned_data['responsaveis'])
+        return projeto
