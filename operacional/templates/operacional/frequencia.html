@@ -112,45 +112,53 @@
             </div>
             {% endif %}
             
-            <!-- Botões de Ação (Apenas para bolsistas) -->
-            {% if not is_supervisor %}
-            <div class="acoes-marcacao" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start;">
-                
-                <!-- Botão do Scanner QR Code (controlado via JS pela geolocalização) -->
-                <button type="button" id="btn-escanear-qr" class="btn btn-primary btn-escanear-qr" 
-                        data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
-                        data-matricula="{{ bolsista_matricula }}"
-                        style="display: none;">
-                    <i class="bi bi-qr-code-scan"></i> Escanear QR Code (Ponto no Campus)
-                </button>
-
-                <!-- Lógica de exibição do botão principal -->
-                {% if justificativa_pendente_hoje %}
-                    <!-- Desabilitado se houver justificativa pendente -->
-                    <button type="button" class="btn btn-secondary btn-registrar-frequencia" disabled style="opacity: 0.6; cursor: not-allowed;">
-                        <i class="bi bi-file-earmark-text"></i> Registrar Entrada
-                    </button>
-                {% elif registro_hoje_concluido %}
-                    <!-- Desabilitado se o dia já estiver completo -->
-                    <button type="button" class="btn btn-secondary btn-registrar-frequencia" disabled style="opacity: 0.6; cursor: not-allowed;">
-                        <i class="bi bi-check-circle"></i> Registrar Entrada
-                    </button>
-                {% else %}
-                    <!-- Botão ativo para registrar entrada ou saída -->
-                    <button type="button" id="btn-registrar-frequencia" onclick="abrirModalRegistro()"
-                            class="btn btn-success btn-registrar-frequencia" 
-                            data-url-entrada="{% url 'operacional:registrar_entrada' %}"
-                            data-url-saida="{% url 'operacional:registrar_saida' %}" 
-                            data-status-atual="{% if registro_hoje_em_aberto %}EM_ABERTO{% else %}CONCLUIDA{% endif %}">
-                        {% if registro_hoje_em_aberto %}
-                            Registrar Saída
-                        {% else %}
-                            Registrar Entrada
+                        <!-- Botões de Ação (Apenas para bolsistas) -->
+                        {% if not is_supervisor %}
+                        <div class="acoes-marcacao" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start;">
+                            
+                            <!-- Botão do Scanner QR Code (controlado via JS pela geolocalização) -->
+                            <button type="button" id="btn-escanear-qr" class="btn btn-primary btn-escanear-qr" 
+                                    data-api-url="{% url 'operacional:registrar_ponto_qr' %}"
+                                    data-matricula="{{ bolsista_matricula }}"
+                                    data-dia-concluido="{% if registro_hoje_concluido %}true{% else %}false{% endif %}"
+                                    onclick="abrirScanner()"
+                                    style="display: none;">
+                                <i class="bi bi-qr-code-scan"></i> Escanear QR Code (Ponto no Campus)
+                            </button>
+            
+                            <!-- Condicional para esconder o registro manual se for apenas de bolsa -->
+                            {% if not apenas_bolsa %}
+                                <!-- Lógica de exibição do botão principal -->
+                                {% if justificativa_pendente_hoje %}
+                                    <button type="button" class="btn btn-secondary btn-registrar-frequencia" disabled style="opacity: 0.6; cursor: not-allowed;">
+                                        <i class="bi bi-file-earmark-text"></i> Registrar Entrada
+                                    </button>
+                                {% elif registro_hoje_concluido %}
+                                    <button type="button" class="btn btn-secondary btn-registrar-frequencia" disabled style="opacity: 0.6; cursor: not-allowed;">
+                                        <i class="bi bi-check-circle"></i> Registrar Entrada
+                                    </button>
+                                {% else %}
+                                    <button type="button" id="btn-registrar-frequencia" onclick="abrirModalRegistro()"
+                                            class="btn btn-success btn-registrar-frequencia" 
+                                            data-url-entrada="{% url 'operacional:registrar_entrada' %}"
+                                            data-url-saida="{% url 'operacional:registrar_saida' %}" 
+                                            data-status-atual="{% if registro_hoje_em_aberto %}EM_ABERTO{% else %}CONCLUIDA{% endif %}">
+                                        {% if registro_hoje_em_aberto %}
+                                            Registrar Saída
+                                        {% else %}
+                                            Registrar Entrada
+                                        {% endif %}
+                                    </button>
+                                {% endif %}
+                            {% else %}
+                                <!-- Aviso para bolsistas apenas de bolsa -->
+                                <p class="text-muted" style="font-size: 0.9em; margin: 10px 0 0 0; color: #6c757d;">
+                                    <i class="bi bi-info-circle"></i> Seu vínculo é apenas de bolsa. O registro deve ser feito exclusivamente via QR Code no campus.
+                                </p>
+                            {% endif %}
+            
+                        </div>
                         {% endif %}
-                    </button>
-                {% endif %}
-            </div>
-            {% endif %}
         </div>
 
         <!-- Card de Resumo do Mês -->
@@ -215,7 +223,7 @@
                         {% endif %}
                     </td>
                     <td class="opcoes">
-                        {% if freq.data in datas_com_justificativa %}
+                        {% if freq.pk in datas_com_justificativa.values %}
                             <a href="{% url 'operacional:ver_justificativa' freq.pk %}" class="btn-link">
                                 Ver Justificativa
                             </a>

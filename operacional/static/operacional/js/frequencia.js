@@ -8,8 +8,8 @@ let userLat = null;
 let userLon = null;
 
 // Coordenadas do IFRN Campus Pau dos Ferros
-const IFRN_LAT = -6.14606578484231;
-const IFRN_LON = -38.20457830339268;
+const IFRN_LAT = -6.146033783335836;
+const IFRN_LON = -38.204406642013566;
 const MAX_DISTANCIA_KM = 5.0;
 
 
@@ -28,16 +28,21 @@ function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
 
 function verificarLocalizacao() {
     const btnQr = document.getElementById('btn-escanear-qr');
+    const btnManual = document.getElementById('btn-registrar-frequencia');
     const msgLoc = document.getElementById('msg-localizacao');
     const msgTexto = document.getElementById('msg-localizacao-texto');
 
     if (!btnQr) return; 
+
+    const diaConcluido = btnQr.dataset.diaConcluido === 'true';
 
     if (!navigator.geolocation) {
         if (msgLoc && msgTexto) {
             msgLoc.style.display = 'block';
             msgTexto.textContent = "Seu navegador não suporta geolocalização.";
         }
+        btnQr.style.display = 'none';
+        if (btnManual && !diaConcluido) btnManual.disabled = false;
         return;
     }
 
@@ -54,35 +59,60 @@ function verificarLocalizacao() {
             const distancia = calcularDistanciaKm(userLat, userLon, IFRN_LAT, IFRN_LON);
 
             if (distancia <= MAX_DISTANCIA_KM) {
+                // ESTÁ NO CAMPUS: mostra o scanner
                 btnQr.style.display = 'block';
                 if (msgLoc) msgLoc.style.display = 'none';
+
+                // Se o dia já foi concluído, desabilita o scanner
+                if (diaConcluido) {
+                    btnQr.disabled = true;
+                    btnQr.style.opacity = '0.6';
+                    btnQr.style.cursor = 'not-allowed';
+                    btnQr.title = "Registros de hoje já foram concluídos.";
+                } else {
+                    btnQr.disabled = false;
+                    btnQr.style.opacity = '1';
+                    btnQr.style.cursor = 'pointer';
+                    btnQr.title = "";
+                }
+
+                // Manual sempre bloqueado no campus
+                if (btnManual) {
+                    btnManual.disabled = true;
+                    btnManual.style.opacity = '0.6';
+                    btnManual.style.cursor = 'not-allowed';
+                    btnManual.title = "Você está no campus. Use o scanner QR Code.";
+                }
             } else {
+                // FORA DO CAMPUS: esconde scanner, libera manual
                 btnQr.style.display = 'none';
                 if (msgLoc && msgTexto) {
                     msgLoc.style.display = 'block';
-                    msgTexto.innerHTML = `Você está a <strong>${distancia.toFixed(1)}km</strong> do campus. Aproxime-se (máx. 5km) para registrar o ponto.`;
+                    msgTexto.innerHTML = `Você está a <strong>${distancia.toFixed(1)}km</strong> do campus. O scanner foi desativado.`;
+                }
+                if (btnManual && !diaConcluido) {
+                    btnManual.disabled = false;
+                    btnManual.style.opacity = '1';
+                    btnManual.style.cursor = 'pointer';
+                    btnManual.title = "";
                 }
             }
         },
         (error) => {
             console.error("Erro ao obter localização:", error);
             btnQr.style.display = 'none';
+            if (btnManual && !diaConcluido) btnManual.disabled = false;
             
             if (msgLoc && msgTexto) {
                 msgLoc.style.display = 'block';
-                
                 if (error.code === error.PERMISSION_DENIED) {
-                    msgTexto.innerHTML = "<strong>Permissão negada:</strong> Você precisa permitir o acesso à localização para usar o scanner.";
+                    msgTexto.innerHTML = "<strong>Permissão negada:</strong> O scanner foi desativado. Você pode usar o registro manual.";
                 } else {
-                    msgTexto.textContent = "Não foi possível obter sua localização. Verifique seu GPS.";
+                    msgTexto.textContent = "Não foi possível obter sua localização. O registro manual está disponível.";
                 }
             }
         },
-        {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0
-        }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 }
 

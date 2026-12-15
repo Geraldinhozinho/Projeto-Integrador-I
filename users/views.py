@@ -4,7 +4,7 @@ from operacional.models import Bolsista, Supervisor, Setor
 from django.views.generic import FormView, RedirectView
 from .forms import LoginForm
 
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from .test_credentials import SUPERVISORES_TESTE
 
 from django.contrib.auth import get_user_model, login
@@ -21,6 +21,19 @@ class LoginView(FormView):
     form_class = LoginForm
     success_url = reverse_lazy("operacional:index")
 
+    def get_success_url(self):
+        """Retorna a URL de destino após login, respeitando o parâmetro ?next="""
+        next_url = self.request.GET.get('next') or self.request.POST.get('next')
+        if next_url:
+            return next_url
+        return reverse('operacional:index')
+
+    def get_context_data(self, **kwargs):
+        """Passa o parâmetro next para o template"""
+        context = super().get_context_data(**kwargs)
+        context['next'] = self.request.GET.get('next', '')
+        return context
+    
     def form_valid(self, form):
         matricula = form.cleaned_data["matricula"]
         senha = form.cleaned_data["senha"]
@@ -93,7 +106,20 @@ class SupervisorTesteLoginView(FormView):
     template_name = "users/login_supervisor_teste.html"
     form_class = LoginForm
     success_url = reverse_lazy("operacional:index")
+    
+    def get_success_url(self):
+        """Retorna a URL de destino após login, respeitando o parâmetro ?next="""
+        next_url = self.request.GET.get('next') or self.request.POST.get('next')
+        if next_url:
+            return next_url
+        return reverse('operacional:index')
 
+    def get_context_data(self, **kwargs):
+        """Passa o parâmetro next para o template"""
+        context = super().get_context_data(**kwargs)
+        context['next'] = self.request.GET.get('next', '')
+        return context
+    
     def form_valid(self, form):
         matricula = form.cleaned_data["matricula"]
         senha = form.cleaned_data["senha"]

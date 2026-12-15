@@ -7,8 +7,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
+from django.contrib.auth.mixins import LoginRequiredMixin
 
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.conf import settings
 
 from django.contrib import messages
@@ -355,6 +356,10 @@ class FrequenciaView(LoginNecessarioMixin, View):
         dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
         bolsista = get_object_or_404(Bolsista, id=usuario_id)
 
+        tem_bolsa = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        tem_projeto = ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True).exists()
+        apenas_bolsa = tem_bolsa and not tem_projeto
+
         justificativas_do_mes = Justificativa.objects.filter(bolsista=bolsista, data_inicio__lte=ultimo_dia, data_final__gte=primeiro_dia).select_related('frequencia')
         
         datas_com_justificativa = {}
@@ -380,6 +385,7 @@ class FrequenciaView(LoginNecessarioMixin, View):
             'is_supervisor': False,
             'bolsista_matricula': bolsista.matricula,
             'datas_com_justificativa': datas_com_justificativa,
+            'apenas_bolsa': apenas_bolsa,
         }
         return render(request, self.template_name, context)
     
@@ -405,6 +411,10 @@ class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
         ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
         
         registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+
+        tem_bolsa = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        tem_projeto = ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True).exists()
+        apenas_bolsa = tem_bolsa and not tem_projeto
         
         justificativas_do_mes = Justificativa.objects.filter(
             bolsista=bolsista,
@@ -433,6 +443,7 @@ class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
             'bolsista_selecionado': bolsista,
             'is_supervisor': True,
             'datas_com_justificativa': datas_com_justificativa,  
+            'apenas_bolsa': apenas_bolsa,
         }
         return render(request, self.template_name, context)
 
@@ -728,60 +739,66 @@ class MonitorQRCodeView(TemplateView):
         return context
 
 # REGISTRAR PONTO VIA QR CODE
-class RegistrarPontoQRView(View):
+class RegistrarPontoQRView(LoginNecessarioMixin, View):
     @method_decorator(require_POST)
     def post(self, request):
         try:
             data = json.loads(request.body)
-            token = data.get('token')
-            matricula = str(data.get('matricula', '')).strip()
+            token = data.get('token') 
+            matricula = str(request.user.username).strip() 
 
             lat_usuario = data.get('latitude')
             lon_usuario = data.get('longitude')
 
-            if not validar_token_qr(token):
+            if not token or not validar_token_qr(token):
                 return JsonResponse({'sucesso': False, 'mensagem': 'QR Code expirado ou inválido.'}, status=400)
             
-            IFRN_LAT = -6.14606578484231   #COORDENADAS DO IFRN CAMPUS PAU DOS FERROS
-            IFRN_LON = -38.20457830339268
+            IFRN_LAT = -6.146033783335836
+            IFRN_LON = -38.204406642013566
             MAX_DISTANCIA_KM = 5.0
 
             if lat_usuario is None or lon_usuario is None:
-                return JsonResponse({
-                    'sucesso': False, 
-                    'mensagem': 'Localização não fornecida. Permita o acesso ao GPS do seu dispositivo.'
-                }, status=400)
+                return JsonResponse({'sucesso': False, 'mensagem': 'Localização não fornecida.'}, status=400)
 
-            # Calcula a distância
-            distancia = calcular_distancia_km(
-                float(lat_usuario), float(lon_usuario), 
-                IFRN_LAT, IFRN_LON
-            )
+            distancia = calcular_distancia_km(float(lat_usuario), float(lon_usuario), IFRN_LAT, IFRN_LON)
             
-            # Se estiver a mais de 5km, bloqueia o registro
             if distancia > MAX_DISTANCIA_KM:
-                return JsonResponse({
-                    'sucesso': False, 
-                    'mensagem': f'Você está a {distancia:.1f}km do campus. O registro só é permitido a até 5km de distância.'
-                }, status=403)
+                return JsonResponse({'sucesso': False, 'mensagem': f'Você está a {distancia:.1f}km do campus.'}, status=403)
 
-            bolsista = Bolsista.objects.get(matricula=matricula)
+            bolsista = get_object_or_404(Bolsista, matricula=matricula)
             freq = Frequencia()
             freq_obj, mensagem = freq.registrar_frequencia(bolsista, origem=None, token=token) 
 
             if freq_obj is None:
                 return JsonResponse({'sucesso': False, 'mensagem': mensagem}, status=400)
 
-            return JsonResponse({
-                'sucesso': True,
-                'mensagem': mensagem,
-                'bolsista': bolsista.nome,
-                'status': freq_obj.status
-            })
-        except Bolsista.DoesNotExist:
-            return JsonResponse({'sucesso': False, 'mensagem': 'Matrícula não encontrada.'}, status=404)
+            return JsonResponse({'sucesso': True, 'mensagem': mensagem, 'bolsista': bolsista.nome, 'status': freq_obj.status})
+            
         except Exception as e:
             return JsonResponse({'sucesso': False, 'mensagem': f'Erro: {str(e)}'}, status=500)
+
+class AutenticarPontoView(LoginRequiredMixin, TemplateView):
+    template_name = 'operacional/autenticar_ponto.html'
+    
+    # Define qual URL usar se o usuário não estiver logado
+    # O Django vai adicionar automaticamente ?next=/clockif/autenticar-ponto/?token=XYZ
+    login_url = 'users:login' 
+    
+    def get(self, request, *args, **kwargs):
+        token = request.GET.get('token')
+        
+        if not token or not validar_token_qr(token):
+            messages.error(request, 'QR Code inválido ou expirado.')
+            return redirect('users:login')
+            
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['token'] = self.request.GET.get('token')
+        context['matricula'] = self.request.user.username 
+        return context
+    
 
 # COMPROVANTES E RELATÓRIOS
 class ComprovantesMensaisView(LoginNecessarioMixin, View):
