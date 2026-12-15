@@ -10,7 +10,6 @@ class Setor(models.Model):
         return self.nome
 
 class Bolsa(models.Model):
-    """Bolsa disponível para bolsistas"""
     titulo = models.CharField(max_length=100, unique=True)
     remuneracao = models.DecimalField(max_digits=10, decimal_places=2)
     carga_horaria_semanal = models.IntegerField()
@@ -32,12 +31,6 @@ class Bolsa(models.Model):
         return self.titulo
     
 class Supervisor(models.Model):
-    """
-    Supervisor que pode ser:
-    - Geral de Bolsa: gerencia todos os setores e supervisores comuns
-    - Geral de Projeto: cadastra projetos e responsáveis
-    - Comum: vinculado a setor (bolsa) ou projeto específico
-    """
     nome = models.CharField(max_length=100)
     matricula = models.IntegerField(unique=True)
     email = models.EmailField()
@@ -66,25 +59,20 @@ class Supervisor(models.Model):
         return self.nome
     
     def is_supervisor_comum_bolsa(self):
-        """Verifica se é supervisor comum de bolsa"""
         return not self.is_supervisor_geral_bolsa and not self.is_supervisor_geral_projeto and self.setor
     
     def is_supervisor_comum_projeto(self):
-        """Verifica se é supervisor comum de projeto"""
         return not self.is_supervisor_geral_bolsa and not self.is_supervisor_geral_projeto and not self.setor
 
 class Bolsista(models.Model):
     nome = models.CharField(max_length=100, default="Bolsista")
-    """Bolsista que pode participar de bolsas e/ou projetos"""
     matricula = models.IntegerField()
-    # Vínculo com setor (para bolsistas de bolsa)
     setor = models.ForeignKey(Setor, on_delete=models.CASCADE, related_name="bolsistas", null=True, blank=True)
     cadastrado_por = models.ForeignKey(Supervisor, on_delete=models.SET_NULL, related_name="bolsistas_cadastrados", null=True, blank=True)
     ativo = models.BooleanField(default=True)
 
     @property
     def nome(self):
-        """Busca o nome do bolsista no usuário do Django vinculado à matrícula"""
         User = get_user_model()  
         try:
             user = User.objects.get(username=str(self.matricula))
@@ -96,11 +84,9 @@ class Bolsista(models.Model):
         return f"{self.matricula} - {self.setor.nome if self.setor else 'Sem setor'}"
     
     def tem_bolsa_ativa(self):
-        """Verifica se o bolsista tem vínculo ativo com alguma bolsa"""
         return self.vinculos.filter(bolsa__ativo=True).exists()
 
 class VinculoSupervisorProjeto(models.Model):
-    """Víncula supervisor comum a um projeto específico"""
     supervisor = models.ForeignKey(Supervisor, on_delete=models.CASCADE, related_name='projetos_supervisionados')
     projeto = models.ForeignKey('Projeto', on_delete=models.CASCADE, related_name='supervisores_comuns')
 
@@ -111,7 +97,6 @@ class VinculoSupervisorProjeto(models.Model):
         return f"{self.supervisor.nome} - {self.projeto.nome}"
       
 class VinculoBolsistaBolsa(models.Model):
-    """Vínculo entre bolsista e bolsa"""
     bolsista = models.ForeignKey(Bolsista, on_delete=models.CASCADE, related_name="vinculos")
     bolsa = models.ForeignKey(Bolsa, on_delete=models.CASCADE, related_name="vinculos")
     remuneracao = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
@@ -123,14 +108,12 @@ class VinculoBolsistaBolsa(models.Model):
         return f"{self.bolsista} - {self.bolsa}"  
 
 class CategoriaProjeto(models.Model):
-    """Categoria do projeto"""
     nome = models.CharField(max_length=100, unique=True)
 
     def __str__(self):
         return self.nome   
     
 class Projeto(models.Model):
-    """Projeto de pesquisa/extensão"""
     choices=[
         ('EM_ANDAMENTO', 'Em andamento'),
         ('CONCLUIDO', 'Concluído'), 
@@ -154,7 +137,6 @@ class Projeto(models.Model):
         return self.nome
     
 class ParticipacaoProjeto(models.Model):
-    """Participação de bolsista em projeto"""
     TIPO_CHOICES = [
         ('REMUNERADO', 'Remunerado'),
         ('VOLUNTARIO', 'Voluntário'),
@@ -183,7 +165,6 @@ class ParticipacaoProjeto(models.Model):
         return f'{self.bolsista} - {self.projeto}'   
     
 class AgendaBolsista(models.Model):
-    """Agenda de tarefas e lembretes do bolsista"""
 
     class Status(models.TextChoices):
         PENDENTE = 'pendente', 'Pendente'
@@ -204,7 +185,6 @@ class AgendaBolsista(models.Model):
         return f"{self.data} - {self.titulo} - {self.bolsista}"
 
 class AgendaSupervisor(models.Model):
-    """Agenda de tarefas e lembretes do supervisor"""
 
     class Status(models.TextChoices):
         PENDENTE = 'pendente', 'Pendente'
@@ -225,7 +205,6 @@ class AgendaSupervisor(models.Model):
         return f"{self.data} - {self.titulo} - {self.supervisor}"
 
 class Frequencia(models.Model):
-    """Registro de frequência diária do bolsista"""
     STATUS_CHOICES = [
         ('PENDENTE', 'Pendente'),
         ('EM_ABERTO', 'Em Aberto'),
@@ -297,10 +276,6 @@ class Frequencia(models.Model):
                 raise ValidationError('Bolsista não tem participação ativa neste projeto.')
 
     def registrar_frequencia(self, bolsista, origem, token=''):
-        """
-        Registra entrada ou saída do bolsista
-        origem: instância de Bolsa ou Projeto
-        """
         agora_local = timezone.localtime(timezone.now())
         hoje = agora_local.date()
         agora = agora_local.time()
@@ -351,7 +326,6 @@ class Frequencia(models.Model):
             return freq_hoje, "Você já registrou entrada e saída hoje para este vínculo."
           
     def ajustar_frequencia(self, hora_saida, supervisor, justificativa):
-        """Ajusta horário de saída (apenas supervisor comum com justificativa)"""
         hora_saida_anterior = self.hora_saida
 
         self.hora_saida = hora_saida
@@ -366,13 +340,11 @@ class Frequencia(models.Model):
         )
 
     def assinar_frequencia(self):
-        """Assina frequência (supervisor comum no final do mês)"""
         self.assinatura = True
         self.status = 'ASSINADA'
         self.save()
 
     def pode_ser_assinada(self):
-        """Verifica se frequência pode ser assinada (apenas no dia 1 do mês seguinte)"""
         hoje = timezone.localdate()
         # Só pode assinar no dia 1 do mês seguinte ao da frequência
         if self.data.month == 12:
@@ -386,7 +358,6 @@ class Frequencia(models.Model):
         return f"Data: {self.data} | Origem: {origem} | Entrada: {self.hora_entrada} | Saída: {self.hora_saida} | Status: {self.status}"
 
 class Justificativa(models.Model):
-    """Justificativa para ausência ou ajuste de frequência"""
     STATUS_CHOICES = [
         ('PENDENTE', 'Pendente'),
         ('APROVADA', 'Aprovada'),
@@ -412,12 +383,10 @@ class Justificativa(models.Model):
             raise ValidationError({'data_final': 'Data final deve ser posterior à data inicial.'})
 
     def cadastrar_justificativa(self):
-        """Cadastra justificativa com status pendente"""
         self.status = 'PENDENTE'
         self.save()
 
     def validar_justificativa(self, aprovado):
-        """Aprova ou rejeita justificativa"""
         self.status = 'APROVADA' if aprovado else 'REJEITADA'
         self.save()
         
@@ -427,7 +396,6 @@ class Justificativa(models.Model):
             self.frequencia.save()
 
 class Historico(models.Model):
-    """Histórico de alterações em frequências"""
     data_hora = models.DateTimeField(auto_now_add=True)
     alteracao = models.TextField()
     frequencia = models.ForeignKey(Frequencia, on_delete=models.CASCADE, related_name='historico')
@@ -443,14 +411,6 @@ class Historico(models.Model):
         return f"Data/Hora: {self.data_hora} | Alteração: {self.alteracao} | Responsável: {self.usuario_responsavel}"
     
 class TarefaBolsista(models.Model):
-    """
-    Tarefa atribuída a um bolsista.
-    Pode ser criada por:
-    - Supervisor comum de bolsa: apenas para bolsistas do seu setor
-    - Supervisor geral de bolsa: para qualquer bolsista
-    - Supervisor geral de projeto: para bolsistas do projeto
-    - Responsável do projeto (supervisor comum de projeto): para bolsistas do projeto
-    """
     PRIORIDADE_CHOICES = [
         ('BAIXA', 'Baixa'),
         ('MEDIA', 'Média'),
@@ -495,10 +455,6 @@ class TarefaBolsista(models.Model):
             raise ValidationError({'data_limite': 'Data limite não pode ser anterior à data de criação.'})
 
     def pode_criar(self):
-        """
-        Valida se o supervisor tem permissão para criar esta tarefa para o bolsista.
-        Retorna (True, '') ou (False, 'mensagem de erro').
-        """
         sup = self.supervisor
         bolsista_alvo = self.bolsista
         
@@ -541,12 +497,6 @@ class TarefaBolsista(models.Model):
         return False, 'Supervisor sem permissão para criar tarefas.'
 
 class TarefaSupervisor(models.Model):
-    """
-    Tarefa atribuída a um supervisor.
-    Pode ser criada por:
-    - Supervisor geral de bolsa: para qualquer supervisor (comum ou geral)
-    - Supervisor geral de projeto: apenas para responsáveis do projeto
-    """
     PRIORIDADE_CHOICES = [
         ('BAIXA', 'Baixa'),
         ('MEDIA', 'Média'),
@@ -584,10 +534,6 @@ class TarefaSupervisor(models.Model):
             raise ValidationError({'data_limite': 'Data limite não pode ser anterior à data de criação.'})
 
     def pode_criar(self):
-        """
-        Valida se o supervisor geral tem permissão para criar esta tarefa.
-        Retorna (True, '') ou (False, 'mensagem de erro').
-        """
         sup_geral = self.supervisor_geral
         destinatario = self.supervisor_destinatario
         
@@ -613,7 +559,6 @@ class TarefaSupervisor(models.Model):
         return False, 'Apenas supervisores gerais podem criar tarefas para outros supervisores.'
 
 class CalendarioAcademico(models.Model):
-    """Período sem expediente do calendário acadêmico: feriado, recesso ou provas finais."""
     class Tipo(models.TextChoices):
         FERIADO = 'FERIADO', 'Feriado'
         RECESSO = 'RECESSO', 'Recesso'

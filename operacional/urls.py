@@ -38,6 +38,6 @@ urlpatterns = [
     path("relatorio/<int:bolsista_id>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia"),
     path("relatorio/<int:bolsista_id>/<int:ano>/<int:mes>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia_periodo"),
     path('relatorio/pdf/<int:bolsista_id>/<int:mes>/<int:ano>/', views.gerar_pdf_frequencia, name='gerar_pdf'),
-    
-    path("projeto/", views.TemplateView.as_view(template_name="operacional/projeto.html"), name="projeto"),
+
+    path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
 ]
