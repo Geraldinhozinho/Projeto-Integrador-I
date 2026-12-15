@@ -1,5 +1,3 @@
-
-
 from django.db.models import Max, Q, Count
 from django.http import JsonResponse, HttpResponse
 
@@ -34,7 +32,6 @@ from .forms import JustificativaForm, JustificativaAcaoForm, NovaTarefaForm
 from .mixins import LoginNecessarioMixin
 
 from .utils.utils import calcular_distancia_km
-
 try:
     from .utils.qrcode_service import gerar_token_qr, validar_token_qr, gerar_imagem_qr
 except ImportError:
@@ -1188,5 +1185,19 @@ class MinhaAgendaView(LoginNecessarioMixin, ListView):
         context.update({'dias': dias, 'mes_nome': MESES[mes], 'ano': ano})
 
         return context
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
