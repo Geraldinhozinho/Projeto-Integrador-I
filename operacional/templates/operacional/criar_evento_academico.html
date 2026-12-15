@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Novo evento acadêmico{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/calendario_academico.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="calendario-page">
+
+    <div class="calendario-breadcrumb">
+        Início &gt; <a href="{% url 'operacional:calendario_academico' %}">Calendário Acadêmico</a> &gt; Novo evento
+    </div>
+
+    <div class="calendario-header">
+        <div>
+            <h1>Novo evento acadêmico</h1>
+            <p>Preencha as informações do evento para incluí-lo no calendário.</p>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="calendario-panel">
+            <div class="calendario-panel-titulo">Dados do evento</div>
+
+            <div class="form-content">
+
+                {% if form.non_field_errors %}
+                    <div class="form-errors">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="form-grid">
+                    {% for field in form %}
+                        <div class="form-field {% if field.name == 'descricao' %}full{% endif %}">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                            {% if field.errors %}<div class="form-errors">{{ field.errors }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-actions">
+                    <a class="btn-cancelar" href="{% url 'operacional:calendario_academico' %}">Cancelar</a>
+                    <button class="btn-salvar" type="submit">Salvar evento</button>
+                </div>
+
+            </div>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

@@ -5,6 +5,8 @@ app_name = "operacional"
 
 urlpatterns = [
     path("", views.IndexView.as_view(), name="index"),
+    path("calendario-academico/", views.CalendarioAcademicoView.as_view(), name="calendario_academico"),
+    path("calendario-academico/novo/", views.CriarEventoAcademicoView.as_view(), name="criar_evento_academico"),
     
     path("bolsistas/", views.BolsistasListView.as_view(), name="bolsistas"),
     path("bolsas/", views.BolsasListView.as_view(), name="bolsas"),

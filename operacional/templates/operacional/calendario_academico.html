@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Calendário Acadêmico{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/calendario_academico.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="calendario-page">
+
+    <div class="calendario-breadcrumb">
+        Início &gt; Calendário Acadêmico
+    </div>
+
+    <div class="calendario-header">
+        <div>
+            <h1>Calendário Acadêmico</h1>
+            <p>Feriados, recessos e eventos acadêmicos cadastrados.</p>
+        </div>
+
+        {% if is_supervisor_geral %}
+        <a class="btn-novo-evento" href="{% url 'operacional:criar_evento_academico' %}">
+            <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+            Novo evento
+        </a>
+        {% endif %}
+    </div>
+
+    {% for message in messages %}
+        <p class="calendario-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <details class="calendario-panel" open>
+        <summary>Eventos cadastrados</summary>
+
+        <div class="calendario-content">
+            <div class="tabela-container">
+                <table class="calendario-table">
+
+                    <thead>
+                        <tr>
+                            <th>Descrição</th>
+                            <th>Tipo</th>
+                            <th>Período</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for evento in eventos %}
+                            <tr>
+                                <td>{{ evento.descricao }}</td>
+                                <td>
+                                    <span class="tipo {{ evento.tipo|lower }}">{{ evento.get_tipo_display }}</span>
+                                </td>
+                                <td>
+                                    {{ evento.data_inicio|date:"d/m/Y" }}{% if evento.data_fim != evento.data_inicio %} a {{ evento.data_fim|date:"d/m/Y" }}{% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="eventos-vazio">Ainda não há eventos acadêmicos cadastrados.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </details>
+
+</div>
+{% endblock %}

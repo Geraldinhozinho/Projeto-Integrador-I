@@ -29,7 +29,7 @@ from .models import (
     Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, 
     Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa
 )
-from .forms import JustificativaForm, JustificativaAcaoForm, NovaTarefaForm
+from .forms import (CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm,)
 
 try:
     from .utils.qrcode_service import gerar_token_qr, validar_token_qr, gerar_imagem_qr
@@ -58,9 +58,53 @@ class LoginNecessarioMixin:
         return super().dispatch(request, *args, **kwargs)
 
 
+class SupervisorGeralNecessarioMixin:
+    def dispatch(self, request, *args, **kwargs):
+        if (
+            not request.user.is_authenticated
+            or request.session.get('tipo_usuario') != 'supervisor'
+            or not request.session.get('usuario_id')
+        ):
+            return redirect('users:login')
+
+        supervisor = Supervisor.objects.filter(
+            pk=request.session.get('usuario_id')
+        ).first()
+        if not supervisor or not (
+            supervisor.is_supervisor_geral_bolsa
+            or supervisor.is_supervisor_geral_projeto
+        ):
+            messages.error(request, 'Apenas supervisores gerais podem acessar o calendário acadêmico.')
+            return redirect('operacional:index')
+
+        return super().dispatch(request, *args, **kwargs)
+
+
 # VIEWS PÚBLICAS E LISTAGENS
 class IndexView(TemplateView):
     template_name = "operacional/index.html"
+
+
+class CalendarioAcademicoView(SupervisorGeralNecessarioMixin, ListView):
+    model = CalendarioAcademico
+    template_name = 'operacional/calendario_academico.html'
+    context_object_name = 'eventos'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['is_supervisor_geral'] = True
+        return context
+
+
+class CriarEventoAcademicoView(SupervisorGeralNecessarioMixin, CreateView):
+    model = CalendarioAcademico
+    form_class = CalendarioAcademicoForm
+    template_name = 'operacional/criar_evento_academico.html'
+    success_url = reverse_lazy('operacional:calendario_academico')
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Evento acadêmico cadastrado com sucesso.')
+        return super().form_valid(form)
 
 
 class RedirecionamentoView(RedirectView):
