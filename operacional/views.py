@@ -355,6 +355,10 @@ class FrequenciaView(LoginNecessarioMixin, View):
         dias_uteis_reais = calcular_dias_uteis_mes(hoje.year, hoje.month)
         bolsista = get_object_or_404(Bolsista, id=usuario_id)
 
+        tem_bolsa = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        tem_projeto = ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True).exists()
+        apenas_bolsa = tem_bolsa and not tem_projeto
+
         justificativas_do_mes = Justificativa.objects.filter(bolsista=bolsista, data_inicio__lte=ultimo_dia, data_final__gte=primeiro_dia).select_related('frequencia')
         
         datas_com_justificativa = {}
@@ -380,6 +384,7 @@ class FrequenciaView(LoginNecessarioMixin, View):
             'is_supervisor': False,
             'bolsista_matricula': bolsista.matricula,
             'datas_com_justificativa': datas_com_justificativa,
+            'apenas_bolsa': apenas_bolsa,
         }
         return render(request, self.template_name, context)
     
@@ -405,6 +410,10 @@ class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
         ultima_frequencia = frequencias.filter(status='CONCLUIDA').first()
         
         registro_hoje_em_aberto = frequencias.filter(data=hoje, status='EM_ABERTO').first()
+
+        tem_bolsa = VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        tem_projeto = ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True).exists()
+        apenas_bolsa = tem_bolsa and not tem_projeto
         
         justificativas_do_mes = Justificativa.objects.filter(
             bolsista=bolsista,
@@ -433,6 +442,7 @@ class FrequenciaBolsistaEspecificoView(LoginNecessarioMixin, View):
             'bolsista_selecionado': bolsista,
             'is_supervisor': True,
             'datas_com_justificativa': datas_com_justificativa,  
+            'apenas_bolsa': apenas_bolsa,
         }
         return render(request, self.template_name, context)
 
@@ -742,8 +752,8 @@ class RegistrarPontoQRView(View):
             if not validar_token_qr(token):
                 return JsonResponse({'sucesso': False, 'mensagem': 'QR Code expirado ou inválido.'}, status=400)
             
-            IFRN_LAT = -6.14606578484231   #COORDENADAS DO IFRN CAMPUS PAU DOS FERROS
-            IFRN_LON = -38.20457830339268
+            IFRN_LAT = -6.145991114657545   #COORDENADAS DO IFRN CAMPUS PAU DOS FERROS
+            IFRN_LON = -38.20458903222888
             MAX_DISTANCIA_KM = 5.0
 
             if lat_usuario is None or lon_usuario is None:
