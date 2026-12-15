@@ -564,4 +564,28 @@
 
 }
 
- 
+ /* Editar */
+
+.btn-editar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    justify-content: center;
+    background-color: #18b536;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+    text-decoration: none
+}
+
+.btn-editar:hover {
+    background-color: #13952c;
+}
+
+
+
+

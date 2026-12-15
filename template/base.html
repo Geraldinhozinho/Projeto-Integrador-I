@@ -14,6 +14,12 @@
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
 
+    <script>
+        if (localStorage.getItem("sidebar_recolhida") === "true") {
+            document.documentElement.classList.add("sidebar-inicial-recolhida");
+        }
+    </script>
+
     {% block css_personalizado %}
     {% endblock %}
 </head>
@@ -32,6 +38,7 @@
                     </div>
                 </div>
 
+                
                 <!-- Dados do usuário logado -->
                 <div id="group_user">
                     <div id="user">
@@ -148,8 +155,14 @@
                         </li>
                     </ul>
                 </nav>
+                
             </header>
-
+            <button id="toggle-sidebar" type="button">
+                <img id="arrow-sidebar"
+                src="{% static 'img/arrow_left.svg' %}"
+                alt="Recolher menu">
+            </button>
+                
             <div class="area-principal">
                 <main>
                     {% block main %}

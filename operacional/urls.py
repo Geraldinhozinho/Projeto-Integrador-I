@@ -31,6 +31,9 @@ urlpatterns = [
     path('detalhar-tarefa-bolsa/<int:pk>/', views.DetalharTarefaBolsaView.as_view(), name='detalhar_tarefa_bolsa'),
     path("detalhes-minhas-tarefas/<int:objeto_id>/", views.DetalhesMinhasTarefasView.as_view(), name="detalhes_minhas_tarefas"),
     path("adicionar-minhas-tarefas/", views.AdicionarTarefasView.as_view(), name="adicionar-minhas_tarefas"),
+    path("editar-tarefa/<int:pk>/", views.EditarTarefaBolsaView.as_view(), name="editar_tarefa"),
+    path("editar-tarefa-projeto/<int:pk>/", views.EditarTarefaProjetoView.as_view(), name="editar_tarefa_projeto"),
+    
 
     path("minha-agenda/", views.MinhaAgendaView.as_view(), name="minha_agenda"),
     
