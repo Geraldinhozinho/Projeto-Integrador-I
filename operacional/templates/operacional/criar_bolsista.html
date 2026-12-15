@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Novo bolsista{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/gerenciamento.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="gerenciar-page">
+
+    <div class="gerenciar-breadcrumb">
+        Início &gt; <a href="{% url 'operacional:meus_bolsistas' %}">Meus Bolsistas</a> &gt; Novo bolsista
+    </div>
+
+    <div class="gerenciar-header">
+        <div>
+            <h1>Novo bolsista</h1>
+            <p>Informe a matrícula e o vínculo do bolsista.</p>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="gerenciar-panel">
+            <div class="gerenciar-panel-titulo">Dados do bolsista</div>
+
+            <div class="gerenciar-form-content">
+                <p class="gerenciar-aviso">
+                    Nome, e-mail e foto são preenchidos automaticamente com os dados do SUAP
+                    no primeiro acesso do bolsista.
+                </p>
+
+                {% if form.non_field_errors %}
+                    <div class="gerenciar-errors gerenciar-errors-bloco">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="gerenciar-form-grid">
+                    {% for field in form %}
+                        <div class="gerenciar-field"
+                             {% if field.name == 'bolsa' or field.name == 'setor' %}data-grupo="BOLSA"
+                             {% elif field.name == 'projeto' or field.name == 'tipo_participacao' %}data-grupo="PROJETO"{% endif %}>
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% if field.errors %}<div class="gerenciar-errors">{{ field.errors }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="gerenciar-actions">
+                    <a class="btn-gerenciar secundario" href="{% url 'operacional:meus_bolsistas' %}">Cancelar</a>
+                    <button class="btn-gerenciar" type="submit">Cadastrar bolsista</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+</div>
+
+<script>
+    const tipoVinculo = document.getElementById('id_tipo_vinculo');
+    const grupos = document.querySelectorAll('[data-grupo]');
+
+    function atualizarCampos() {
+        grupos.forEach(g => {
+            g.style.display = g.dataset.grupo === tipoVinculo.value ? '' : 'none';
+        });
+    }
+
+    tipoVinculo.addEventListener('change', atualizarCampos);
+    atualizarCampos();
+</script>
+{% endblock %}

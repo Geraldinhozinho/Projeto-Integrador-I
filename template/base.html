@@ -119,12 +119,12 @@
 
                                     {% if request.session.tipo_supervisor == 'geral_bolsa' %}
                                     <a href="{% url 'operacional:gerenciar_setores' %}">Gerenciar Setores</a>
-                                    <a href="#">Gerenciar Supervisores</a>
+                                    <a href="{% url 'operacional:gerenciar_supervisores' %}">Gerenciar Supervisores</a>
                                     {% endif %}
 
                                     {% if request.session.tipo_supervisor == 'geral_projeto' %}
                                     <a href="{% url 'operacional:gerenciar_projetos' %}">Gerenciar Projetos</a>
-                                    <a href="#">Gerenciar Responsáveis</a>
+                                    <a href="{% url 'operacional:gerenciar_supervisores' %}">Gerenciar Responsáveis</a>
                                     {% endif %}
                                 </div>
                             </div>

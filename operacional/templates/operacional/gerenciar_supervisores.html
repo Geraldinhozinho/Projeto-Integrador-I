@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if modo == 'supervisores' %}Gerenciar Supervisores{% else %}Gerenciar Responsáveis{% endif %}{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/gerenciamento.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="gerenciar-page">
+
+    <div class="gerenciar-breadcrumb">
+        Início &gt; {% if modo == 'supervisores' %}Gerenciar Supervisores{% else %}Gerenciar Responsáveis{% endif %}
+    </div>
+
+    <div class="gerenciar-header">
+        <div>
+            <h1>{% if modo == 'supervisores' %}Gerenciar Supervisores{% else %}Gerenciar Responsáveis{% endif %}</h1>
+            <p>
+                {% if modo == 'supervisores' %}Supervisores de bolsa cadastrados, por setor.
+                {% else %}Responsáveis cadastrados nos projetos.{% endif %}
+            </p>
+        </div>
+
+        <a class="btn-gerenciar" href="{% url 'operacional:criar_supervisor' %}">
+            <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+            {% if modo == 'supervisores' %}Adicionar Supervisor{% else %}Adicionar Responsável{% endif %}
+        </a>
+    </div>
+
+    {% for message in messages %}
+        <p class="gerenciar-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <details class="gerenciar-panel" open>
+        <summary>{% if modo == 'supervisores' %}Supervisores{% else %}Responsáveis{% endif %} cadastrados</summary>
+
+        <div class="gerenciar-content">
+            <div class="tabela-container">
+                <table class="gerenciar-table">
+
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Matrícula</th>
+                            <th>{% if modo == 'supervisores' %}Setor{% else %}Projetos{% endif %}</th>
+                            <th>Situação</th>
+                            <th>Primeiro acesso</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in itens %}
+                            <tr>
+                                <td><strong>{{ item.nome }}</strong></td>
+                                <td>{{ item.matricula }}</td>
+                                <td>
+                                    {% if modo == 'supervisores' %}{{ item.setor }}{% else %}{{ item.projetos|join:", " }}{% endif %}
+                                </td>
+                                <td>
+                                    <span class="gerenciar-tag {% if item.ativo %}ativo{% else %}inativo{% endif %}">
+                                        {% if item.ativo %}Ativo{% else %}Inativo{% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="gerenciar-tag {% if item.primeiro_acesso_pendente %}pendente{% else %}ativo{% endif %}">
+                                        {% if item.primeiro_acesso_pendente %}Pendente{% else %}Concluído{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="gerenciar-vazio">
+                                    {% if modo == 'supervisores' %}Nenhum supervisor cadastrado ainda.{% else %}Nenhum responsável cadastrado ainda.{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </details>
+
+</div>
+{% endblock %}

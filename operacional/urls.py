@@ -53,6 +53,10 @@ urlpatterns = [
     path('projetos/<int:pk>/', views.DetalharProjetoView.as_view(), name='detalhar_projeto'),
     path('projetos/<int:pk>/editar/', views.EditarProjetoView.as_view(), name='editar_projeto'),
 
+    path('bolsistas/novo/', views.CriarBolsistaView.as_view(), name='criar_bolsista'),
+    path('supervisores/', views.GerenciarSupervisoresView.as_view(), name='gerenciar_supervisores'),
+    path('supervisores/novo/', views.CriarSupervisorView.as_view(), name='criar_supervisor'),
+
     # path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
 #     path(
 #         'clockif/detalhes-minhas-tarefas/<int:objeto_id>/',

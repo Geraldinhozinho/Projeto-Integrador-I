@@ -59,6 +59,7 @@ class LoginView(FormView):
                 tipo_usuario = "bolsista"
             else:
                 supervisor.email = perfil.email or ""
+                supervisor.nome = perfil.nome
                 self.request.session["foto_usuario"] = perfil.foto
                 supervisor.save()
                 usuario_id = supervisor.id

@@ -3,18 +3,31 @@
 
 {% block css_personalizado %}
     <link rel="stylesheet" href="{% static 'operacional/css/frequencia.css' %}">
+    <link rel="stylesheet" href="{% static 'operacional/css/gerenciamento.css' %}">
 {% endblock %}
 
 {% block main %}
-<div class="frequencia-page">
     <div class="breadcrumb">
         Início > Supervisor > Meus Bolsistas
     </div>
 
-    <h1 class="frequencia-titulo">Meus Bolsistas</h1>
-    <h2 class="frequencia-subtitulo">
-        Gerencie e acompanhe a frequência dos bolsistas vinculados a você
-    </h2>
+    <div class="gerenciar-header-linha">
+        <div>
+            <h1 class="frequencia-titulo">Meus Bolsistas</h1>
+            <h2 class="frequencia-subtitulo">
+                Gerencie e acompanhe a frequência dos bolsistas vinculados a você
+            </h2>
+        </div>
+
+        <a class="btn-gerenciar" href="{% url 'operacional:criar_bolsista' %}">
+            <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+            Adicionar Bolsista
+        </a>
+    </div>
+
+    {% for message in messages %}
+        <p class="gerenciar-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
 
     {% if erro %}
     <div class="alert-warning" style="padding: 15px; background: #fff3cd; border-left: 4px solid #ffc107; margin-bottom: 20px;">

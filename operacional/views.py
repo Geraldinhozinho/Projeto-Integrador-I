@@ -26,15 +26,14 @@ import json
 import calendar
 import holidays
 
-from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View, UpdateView
+from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View, UpdateView, FormView
 
 from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Historico, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa)
 
-from .forms import CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm, SetorForm, ProjetoForm
+from .forms import CalendarioAcademicoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm, SetorForm, ProjetoForm, NovoBolsistaForm, NovoSupervisorForm
 from .mixins import LoginNecessarioMixin
 
 from .utils.utils import calcular_distancia_km
-
 
 try:
     from .utils.qrcode_service import gerar_token_qr, validar_token_qr, gerar_imagem_qr
@@ -540,7 +539,7 @@ class MeusBolsistasView(LoginNecessarioMixin, View):
             messages.error(request, 'Supervisor não encontrado no sistema.')
             return redirect('users:login')
         
-        bolsistas = Bolsista.objects.filter(setor=supervisor_logado.setor).order_by('matricula')        
+        bolsistas = bolsistas_do_supervisor(supervisor_logado)        
         hoje = timezone.localtime(timezone.now()).date()
         mes_atual = timezone.localtime(timezone.now())
         
@@ -859,7 +858,7 @@ class ComprovantesMensaisView(LoginNecessarioMixin, View):
         elif tipo_usuario == 'supervisor':
             if bolsista_id is None:
                 return render(request, 'operacional/selecionar_bolsista_comprovantes.html', {
-                    'bolsistas': Bolsista.objects.all().order_by('nome')
+                    'bolsistas': Bolsista.objects.all().order_by('matricula')
                 })
             bolsista = get_object_or_404(Bolsista, id=bolsista_id)
         else:
@@ -1586,3 +1585,156 @@ class EditarProjetoView(SupervisorGeralProjetoNecessarioMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, 'Projeto atualizado com sucesso.')
         return super().form_valid(form)
+
+class SupervisorLogadoMixin:
+    """Exige supervisor logado. As subclasses restringem com `pode_acessar`."""
+    mensagem_negado = 'Acesso restrito a supervisores.'
+
+    def pode_acessar(self, supervisor):
+        return True
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated or not request.session.get('usuario_id'):
+            return redirect('users:login')
+
+        self.supervisor = None
+        if request.session.get('tipo_usuario') == 'supervisor':
+            self.supervisor = Supervisor.objects.filter(
+                pk=request.session['usuario_id'], ativo=True
+            ).first()
+
+        if not self.supervisor or not self.pode_acessar(self.supervisor):
+            messages.error(request, self.mensagem_negado)
+            return redirect('operacional:index')
+
+        return super().dispatch(request, *args, **kwargs)
+
+
+class SupervisorGeralMixin(SupervisorLogadoMixin):
+    mensagem_negado = 'Apenas supervisores gerais podem acessar esta página.'
+
+    def pode_acessar(self, supervisor):
+        return supervisor.is_supervisor_geral_bolsa or supervisor.is_supervisor_geral_projeto
+
+
+def modo_gerenciamento(supervisor):
+    """'supervisores' (geral de bolsa) ou 'responsaveis' (geral de projeto).
+    Igual ao login: se tiver as duas flags, vale geral de bolsa."""
+    return 'supervisores' if supervisor.is_supervisor_geral_bolsa else 'responsaveis'
+
+
+def nomes_por_matricula(matriculas):
+    """{matrícula: nome do SUAP} só de quem já fez o primeiro login."""
+    usuarios = get_user_model().objects.filter(username__in=[str(m) for m in matriculas])
+    return {u.username: u.first_name for u in usuarios if u.first_name}
+
+
+def bolsistas_do_supervisor(sup):
+    """Bolsistas que o supervisor acompanha: do setor, das bolsas/projetos que gerencia."""
+    filtro = Q(pk__in=[])
+    if sup.setor_id:
+        filtro |= Q(setor_id=sup.setor_id)
+    if sup.is_supervisor_geral_bolsa:
+        filtro |= Q(vinculos__ativo=True)
+    if sup.is_supervisor_geral_projeto:
+        filtro |= Q(participacoes_projetos__ativo=True)
+    filtro |= Q(participacoes_projetos__projeto__responsaveis=sup, participacoes_projetos__ativo=True)
+    return Bolsista.objects.filter(filtro).distinct().order_by('matricula')
+
+
+class CriarBolsistaView(SupervisorLogadoMixin, FormView):
+    form_class = NovoBolsistaForm
+    template_name = 'operacional/criar_bolsista.html'
+    success_url = reverse_lazy('operacional:meus_bolsistas')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['supervisor'] = self.supervisor
+        return kwargs
+
+    def form_valid(self, form):
+        bolsista, criado = form.save()
+        if criado:
+            messages.success(
+                self.request,
+                f'Bolsista de matrícula {bolsista.matricula} cadastrado. Nome e demais dados '
+                'serão preenchidos com as informações do SUAP no primeiro acesso.'
+            )
+        else:
+            messages.success(self.request, f'Novo vínculo adicionado ao bolsista {bolsista.matricula}.')
+        return super().form_valid(form)
+
+
+class GerenciarSupervisoresView(SupervisorGeralMixin, TemplateView):
+    template_name = 'operacional/gerenciar_supervisores.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        modo = modo_gerenciamento(self.supervisor)
+
+        if modo == 'supervisores':
+            registros = Supervisor.objects.filter(
+                is_supervisor_geral_bolsa=False,
+                is_supervisor_geral_projeto=False,
+                setor__isnull=False,
+            ).select_related('setor')
+        else:
+            registros = Supervisor.objects.filter(
+                projetos_supervisionados__isnull=False
+            ).distinct().prefetch_related('projetos_supervisionados__projeto')
+
+        registros = list(registros)
+        nomes = nomes_por_matricula(s.matricula for s in registros)
+
+        itens = []
+        for s in registros:
+            nome_suap = nomes.get(str(s.matricula))
+            itens.append({
+                'nome': nome_suap or s.nome,
+                'matricula': s.matricula,
+                'setor': s.setor.nome if s.setor_id else '',
+                'projetos': (
+                    [v.projeto.nome for v in s.projetos_supervisionados.all()]
+                    if modo == 'responsaveis' else []
+                ),
+                'ativo': s.ativo,
+                'primeiro_acesso_pendente': nome_suap is None,
+            })
+        itens.sort(key=lambda i: i['nome'].lower())
+
+        context.update({'modo': modo, 'itens': itens})
+        return context
+
+
+class CriarSupervisorView(SupervisorGeralMixin, FormView):
+    form_class = NovoSupervisorForm
+    template_name = 'operacional/criar_supervisor.html'
+    success_url = reverse_lazy('operacional:gerenciar_supervisores')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['modo'] = modo_gerenciamento(self.supervisor)
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['modo'] = modo_gerenciamento(self.supervisor)
+        return context
+
+    def form_valid(self, form):
+        supervisor, criado = form.save()
+        rotulo = 'Supervisor' if form.modo == 'supervisores' else 'Responsável'
+        if criado:
+            messages.success(
+                self.request,
+                f'{rotulo} de matrícula {supervisor.matricula} cadastrado. Nome e e-mail '
+                'serão preenchidos com os dados do SUAP no primeiro acesso.'
+            )
+        else:
+            messages.success(
+                self.request,
+                f'Projeto vinculado ao responsável de matrícula {supervisor.matricula}.'
+            )
+        return super().form_valid(form)
+
+    MeusBolsistasView

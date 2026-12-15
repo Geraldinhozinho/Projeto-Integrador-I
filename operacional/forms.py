@@ -1,7 +1,10 @@
 from django import forms
 from django.utils import timezone
 from django.db.models import Q
-from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista, CalendarioAcademico, Setor, Supervisor
+from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista, CalendarioAcademico, Setor, Supervisor, VinculoBolsistaBolsa, VinculoSupervisorProjeto, Bolsista, Bolsa
+from django import forms
+from django.core.exceptions import ValidationError
+from django.db import transaction
 
 class JustificativaForm(forms.ModelForm):
     MOTIVO_CHOICES = [
@@ -272,3 +275,208 @@ class ProjetoForm(forms.ModelForm):
         if commit:
             projeto.responsaveis.set(self.cleaned_data['responsaveis'])
         return projeto
+
+CLASSE = {'class': 'gerenciar-input'}
+
+
+class NovoBolsistaForm(forms.Form):
+    TIPO_VINCULO_CHOICES = [('BOLSA', 'Bolsa'), ('PROJETO', 'Projeto')]
+
+    matricula = forms.IntegerField(
+        label='Matrícula', min_value=1, widget=forms.NumberInput(attrs=CLASSE)
+    )
+    tipo_vinculo = forms.ChoiceField(
+        label='Tipo de vínculo', choices=TIPO_VINCULO_CHOICES,
+        widget=forms.Select(attrs=CLASSE)
+    )
+    bolsa = forms.ModelChoiceField(
+        label='Bolsa', queryset=Bolsa.objects.none(), required=False,
+        empty_label='Selecione a bolsa', widget=forms.Select(attrs=CLASSE)
+    )
+    setor = forms.ModelChoiceField(
+        label='Setor do bolsista', queryset=Setor.objects.order_by('nome'), required=False,
+        empty_label='Selecione o setor', widget=forms.Select(attrs=CLASSE)
+    )
+    projeto = forms.ModelChoiceField(
+        label='Projeto', queryset=Projeto.objects.none(), required=False,
+        empty_label='Selecione o projeto', widget=forms.Select(attrs=CLASSE)
+    )
+    tipo_participacao = forms.ChoiceField(
+        label='Tipo de participação',
+        choices=[('', 'Selecione')] + ParticipacaoProjeto.TIPO_CHOICES,
+        required=False, widget=forms.Select(attrs=CLASSE)
+    )
+    data_inicio = forms.DateField(
+        label='Data de início', initial=timezone.localdate,
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={**CLASSE, 'type': 'date'})
+    )
+
+    def __init__(self, *args, supervisor, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.supervisor = supervisor
+
+        # Só aparecem as bolsas e projetos que o supervisor gerencia
+        if supervisor.is_supervisor_geral_bolsa:
+            bolsas = Bolsa.objects.filter(ativo=True)
+        elif supervisor.setor_id:
+            bolsas = Bolsa.objects.filter(ativo=True, setores=supervisor.setor_id)
+        else:
+            bolsas = Bolsa.objects.none()
+        self.fields['bolsa'].queryset = bolsas.order_by('titulo')
+
+        if supervisor.is_supervisor_geral_projeto:
+            projetos = Projeto.objects.all()
+        else:
+            projetos = Projeto.objects.filter(responsaveis=supervisor)
+        self.fields['projeto'].queryset = projetos.filter(
+            status_do_projeto='EM_ANDAMENTO'
+        ).order_by('nome')
+
+        # Supervisor comum já tem setor: ele é aplicado automaticamente
+        if supervisor.setor_id:
+            del self.fields['setor']
+
+    def clean(self):
+        cleaned = super().clean()
+        matricula = cleaned.get('matricula')
+        tipo = cleaned.get('tipo_vinculo')
+        if not matricula or not tipo:
+            return cleaned
+
+        if Supervisor.objects.filter(matricula=matricula).exists():
+            self.add_error('matricula', 'Esta matrícula pertence a um supervisor.')
+            return cleaned
+
+        bolsista = Bolsista.objects.filter(matricula=matricula).first()
+        tem_principal = bool(bolsista) and (
+            VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+            or ParticipacaoProjeto.objects.filter(
+                bolsista=bolsista, ativo=True, tipo='REMUNERADO'
+            ).exists()
+        )
+        mensagem_principal = (
+            'Este bolsista já possui bolsa ou participação remunerada ativa. '
+            'Só é possível acrescentar participação voluntária em projeto.'
+        )
+
+        if tipo == 'BOLSA':
+            if not cleaned.get('bolsa'):
+                self.add_error('bolsa', 'Selecione a bolsa.')
+            if 'setor' in self.fields and not cleaned.get('setor'):
+                self.add_error('setor', 'Selecione o setor do bolsista.')
+            if tem_principal:
+                self.add_error(None, mensagem_principal)
+        else:
+            projeto = cleaned.get('projeto')
+            participacao = cleaned.get('tipo_participacao')
+            if not projeto:
+                self.add_error('projeto', 'Selecione o projeto.')
+            if not participacao:
+                self.add_error('tipo_participacao', 'Informe se a participação é remunerada ou voluntária.')
+            if projeto and bolsista and ParticipacaoProjeto.objects.filter(
+                bolsista=bolsista, projeto=projeto, ativo=True
+            ).exists():
+                self.add_error('projeto', 'Este bolsista já participa deste projeto.')
+            if participacao == 'REMUNERADO' and tem_principal:
+                self.add_error(None, mensagem_principal)
+
+        return cleaned
+
+    @transaction.atomic
+    def save(self):
+        d = self.cleaned_data
+        sup = self.supervisor
+
+        bolsista = Bolsista.objects.filter(matricula=d['matricula']).first()
+        criado = bolsista is None
+        if criado:
+            bolsista = Bolsista(matricula=d['matricula'], cadastrado_por=sup)
+        bolsista.ativo = True
+
+        if d['tipo_vinculo'] == 'BOLSA':
+            setor = sup.setor if sup.setor_id else d.get('setor')
+            if setor and not bolsista.setor_id:
+                bolsista.setor = setor
+        bolsista.save()
+
+        if d['tipo_vinculo'] == 'BOLSA':
+            VinculoBolsistaBolsa.objects.create(
+                bolsista=bolsista, bolsa=d['bolsa'],
+                data_inicio=d['data_inicio'], ativo=True,
+            )
+        else:
+            ParticipacaoProjeto.objects.create(
+                bolsista=bolsista, projeto=d['projeto'],
+                tipo=d['tipo_participacao'],
+                data_inicio=d['data_inicio'], ativo=True,
+            )
+        return bolsista, criado
+
+
+class NovoSupervisorForm(forms.Form):
+    """modo 'supervisores': geral de bolsa cria supervisor de setor.
+    modo 'responsaveis': geral de projeto cria responsável de projeto."""
+
+    matricula = forms.IntegerField(
+        label='Matrícula', min_value=1, widget=forms.NumberInput(attrs=CLASSE)
+    )
+    setor = forms.ModelChoiceField(
+        label='Setor', queryset=Setor.objects.order_by('nome'),
+        empty_label='Selecione o setor', widget=forms.Select(attrs=CLASSE)
+    )
+    projeto = forms.ModelChoiceField(
+        label='Projeto', queryset=Projeto.objects.none(),
+        empty_label='Selecione o projeto', widget=forms.Select(attrs=CLASSE)
+    )
+
+    def __init__(self, *args, modo, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.modo = modo
+        if modo == 'supervisores':
+            del self.fields['projeto']
+        else:
+            del self.fields['setor']
+            self.fields['projeto'].queryset = Projeto.objects.filter(
+                status_do_projeto='EM_ANDAMENTO'
+            ).order_by('nome')
+
+    def clean_matricula(self):
+        matricula = self.cleaned_data['matricula']
+        if Bolsista.objects.filter(matricula=matricula).exists():
+            raise ValidationError('Esta matrícula pertence a um bolsista.')
+        if self.modo == 'supervisores' and Supervisor.objects.filter(matricula=matricula).exists():
+            raise ValidationError('Já existe um supervisor com esta matrícula.')
+        return matricula
+
+    def clean(self):
+        cleaned = super().clean()
+        projeto = cleaned.get('projeto')
+        matricula = cleaned.get('matricula')
+        if self.modo == 'responsaveis' and projeto and matricula:
+            if VinculoSupervisorProjeto.objects.filter(
+                supervisor__matricula=matricula, projeto=projeto
+            ).exists():
+                self.add_error('projeto', 'Este supervisor já é responsável por este projeto.')
+        return cleaned
+
+    @transaction.atomic
+    def save(self):
+        d = self.cleaned_data
+        matricula = d['matricula']
+        # nome/e-mail reais vêm do SUAP no primeiro acesso
+        nome_provisorio = f'Supervisor {matricula}'
+
+        if self.modo == 'supervisores':
+            supervisor = Supervisor.objects.create(
+                matricula=matricula, nome=nome_provisorio, ativo=True, setor=d['setor']
+            )
+            return supervisor, True
+
+        supervisor = Supervisor.objects.filter(matricula=matricula).first()
+        criado = supervisor is None
+        if criado:
+            supervisor = Supervisor.objects.create(
+                matricula=matricula, nome=nome_provisorio, ativo=True
+            )
+        VinculoSupervisorProjeto.objects.create(supervisor=supervisor, projeto=d['projeto'])
+        return supervisor, criado
