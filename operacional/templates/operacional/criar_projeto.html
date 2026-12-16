@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Editar Projeto{% else %}Novo Projeto{% endif %}{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/projetos.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="projetos-page">
+
+    <div class="projetos-breadcrumb">
+        Início > <a href="{% url 'operacional:gerenciar_projetos' %}">Gerenciar Projetos</a> > {% if object %}Editar {{ object.nome }}{% else %}Novo projeto{% endif %}
+    </div>
+
+    <div class="projetos-header">
+        <div>
+            <h1>{% if object %}Editar projeto{% else %}Novo projeto{% endif %}</h1>
+            <p>{% if object %}Altere os dados do projeto.{% else %}Preencha os dados para cadastrar um projeto.{% endif %}</p>
+        </div>
+    </div>
+
+    {% for message in messages %}
+        <p class="projetos-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <div class="projetos-panel">
+        <div class="projetos-panel-titulo">Dados do projeto</div>
+
+        <form method="post" class="form-content">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="form-grid">
+
+                <div class="form-field full">
+                    <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>
+                    {{ form.nome }}
+                    {{ form.nome.errors }}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.numero_edital.id_for_label }}">{{ form.numero_edital.label }}</label>
+                    {{ form.numero_edital }}
+                    {{ form.numero_edital.errors }}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.categoria.id_for_label }}">{{ form.categoria.label }}</label>
+                    {{ form.categoria }}
+                    {{ form.categoria.errors }}
+                </div>
+                <div class="form-field full">
+                    <label>{{ form.responsaveis.label }}</label>
+
+                    <div class="lista-resp">
+                        <div class="lista-resp-topo">
+                            <input type="search" id="busca-resp" placeholder="Buscar por nome ou matrícula" aria-label="Buscar responsáveis por nome ou matrícula">
+                            <span id="contador-resp" class="resp-contador" aria-live="polite"></span>
+                        </div>
+
+                        <ul class="lista-resp-itens">
+                            {% for checkbox in form.responsaveis %}
+                                {% with supervisor=checkbox.data.value.instance %}
+                                <li class="resp-item" data-search="{{ supervisor.nome|lower }} {{ supervisor.matricula }}">
+                                    <label for="{{ checkbox.id_for_label }}">
+                                        {{ checkbox.tag }}
+                                        <span class="resp-nome">{{ supervisor.nome }} <small>({{ supervisor.matricula }})</small></span>
+                                        <span class="resp-tipo">
+                                            {% if supervisor.is_supervisor_geral_bolsa %}
+                                                Supervisor geral de bolsa
+                                            {% elif supervisor.is_supervisor_geral_projeto %}
+                                                Supervisor geral de projeto
+                                            {% elif supervisor.setor %}
+                                                Setor: {{ supervisor.setor.nome }}
+                                            {% else %}
+                                                Supervisor
+                                            {% endif %}
+                                        </span>
+                                    </label>
+                                </li>
+                                {% endwith %}
+                            {% empty %}
+                                <li class="resp-vazio">Nenhum supervisor ativo cadastrado.</li>
+                            {% endfor %}
+                            <li class="resp-vazio" id="resp-sem-resultado" hidden>Nenhum supervisor encontrado.</li>
+                        </ul>
+                    </div>
+                    <small>{{ form.responsaveis.help_text }}</small>
+                    {{ form.responsaveis.errors }}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.status_do_projeto.id_for_label }}">{{ form.status_do_projeto.label }}</label>
+                    {{ form.status_do_projeto }}
+                    {{ form.status_do_projeto.errors }}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.quantidade_bolsistas_remunerados.id_for_label }}">{{ form.quantidade_bolsistas_remunerados.label }}</label>
+                    {{ form.quantidade_bolsistas_remunerados }}
+                    {{ form.quantidade_bolsistas_remunerados.errors }}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.carga_horaria_semanal.id_for_label }}">{{ form.carga_horaria_semanal.label }}</label>
+                    {{ form.carga_horaria_semanal }}
+                    {{ form.carga_horaria_semanal.errors }}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.data_inicio.id_for_label }}">{{ form.data_inicio.label }}</label>
+                    {{ form.data_inicio }}
+                    {{ form.data_inicio.errors }}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.data_fim.id_for_label }}">{{ form.data_fim.label }}</label>
+                    {{ form.data_fim }}
+                    {{ form.data_fim.errors }}
+                </div>
+
+                <div class="form-field full">
+                    <label for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>
+                    {{ form.descricao }}
+                    {{ form.descricao.errors }}
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <a class="btn-cancelar" href="{% url 'operacional:gerenciar_projetos' %}">Cancelar</a>
+                <button type="submit" class="btn-salvar">Salvar</button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block js_personalizado %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchInput = document.getElementById('busca-resp');
+        const items = Array.from(document.querySelectorAll('.resp-item'));
+        const counter = document.getElementById('contador-resp');
+        const noResults = document.getElementById('resp-sem-resultado');
+
+        if (!searchInput || !counter) return;
+
+        const normalize = value => value
+            .toLocaleLowerCase('pt-BR')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+
+        function updateList() {
+            const query = normalize(searchInput.value.trim());
+            let visible = 0;
+            let selected = 0;
+
+            items.forEach(item => {
+                const matches = normalize(item.dataset.search || '').includes(query);
+                item.hidden = !matches;
+                if (matches) visible += 1;
+                if (item.querySelector('input[type="checkbox"]').checked) selected += 1;
+            });
+
+            if (noResults) noResults.hidden = visible > 0;
+            counter.textContent = `${selected} selecionado(s) · ${visible} encontrado(s)`;
+        }
+
+        searchInput.addEventListener('input', updateList);
+        document.querySelectorAll('.resp-item input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', updateList);
+        });
+        updateList();
+    });
+</script>
+{% endblock %}

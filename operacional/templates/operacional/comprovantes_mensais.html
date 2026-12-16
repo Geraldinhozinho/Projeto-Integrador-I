@@ -3,7 +3,7 @@
 
 {% block main %}
 
-<link rel="stylesheet" href="{% static 'css/comprovantes_mensais.css' %}">
+<link rel="stylesheet" href="{% static 'operacional/css/comprovantes_mensais.css' %}">
 
 <div class="comprovantes-page">
 
@@ -16,9 +16,12 @@
     </h1>
 
     <h2 class="comprovantes-subtitulo">
-        Comprovantes Mensais
+        Histórico de Frequência e Pagamentos
     </h2>
-
+    <p class="comprovantes-instrucao">
+    Para assinar: 1) baixe o PDF; 2) assine no portal do <a href="https://assinador.iti.br/" class="link-assinar" target="_blank" rel="noopener noreferrer" title="Baixe o PDF, assine no portal gov.br e anexe no SUAP">gov.br</a>, marcando a opção de exibir a
+    assinatura no documento; 3) anexe o arquivo assinado no SUAP.
+    </p>
     <div class="comprovantes-tabela-container">
 
         <table class="comprovantes-tabela">
@@ -61,23 +64,19 @@
 
                     <td class="col-arquivo">
 
-                        {% if comprovante.arquivo %}
-                        <a href="{{ comprovante.arquivo.url }}"
+                        {% if comprovante.finalizado %}
+                        <a href="{% url 'operacional:gerar_pdf' bolsista.id comprovante.numero_mes comprovante.ano %}"
                            class="botao-download"
                            download>
 
                             <span class="icone-download">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                     width="14"
-                                     height="14"
-                                     viewBox="0 0 24 24"
-                                     fill="currentColor">
-                                    <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>
-                                </svg>
+                                <img src="{% static 'operacional/img/download.png' %}" alt="Download">
                             </span>
 
                             Baixar Arquivo
                         </a>
+                        {% else %}
+                        <span class="text-muted">Mês em andamento</span>
                         {% endif %}
 
                     </td>
@@ -87,11 +86,9 @@
                     </td>
 
                     <td class="col-opcoes">
-
-                        <a class="botao-detalhar" href="{% url 'relatorio_frequencia' bolsista.id comprovante.ano comprovante.numero_mes %}">
+                        <a class="botao-detalhar" href="{% url 'operacional:relatorio_frequencia_periodo' bolsista.id comprovante.ano comprovante.numero_mes %}">
                             Detalhar
                         </a>
-
                     </td>
 
                 </tr>

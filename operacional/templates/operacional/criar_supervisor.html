@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if modo == 'supervisores' %}Novo supervisor{% else %}Novo responsável{% endif %}{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/gerenciamento.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="gerenciar-page">
+
+    <div class="gerenciar-breadcrumb">
+        Início &gt;
+        <a href="{% url 'operacional:gerenciar_supervisores' %}">
+            {% if modo == 'supervisores' %}Gerenciar Supervisores{% else %}Gerenciar Responsáveis{% endif %}
+        </a>
+        &gt; Novo
+    </div>
+
+    <div class="gerenciar-header">
+        <div>
+            <h1>{% if modo == 'supervisores' %}Novo supervisor{% else %}Novo responsável{% endif %}</h1>
+            <p>
+                {% if modo == 'supervisores' %}Informe a matrícula e o setor do supervisor.
+                {% else %}Informe a matrícula e o projeto do responsável.{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="gerenciar-panel">
+            <div class="gerenciar-panel-titulo">
+                {% if modo == 'supervisores' %}Dados do supervisor{% else %}Dados do responsável{% endif %}
+            </div>
+
+            <div class="gerenciar-form-content">
+                <p class="gerenciar-aviso">
+                    Nome e e-mail são preenchidos automaticamente com os dados do SUAP no primeiro acesso.
+                    {% if modo == 'responsaveis' %}Se a matrícula já for de um responsável, o projeto é apenas acrescentado.{% endif %}
+                </p>
+
+                {% if form.non_field_errors %}
+                    <div class="gerenciar-errors gerenciar-errors-bloco">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="gerenciar-form-grid">
+                    {% for field in form %}
+                        <div class="gerenciar-field">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% if field.errors %}<div class="gerenciar-errors">{{ field.errors }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="gerenciar-actions">
+                    <a class="btn-gerenciar secundario" href="{% url 'operacional:gerenciar_supervisores' %}">Cancelar</a>
+                    <button class="btn-gerenciar" type="submit">
+                        {% if modo == 'supervisores' %}Cadastrar supervisor{% else %}Cadastrar responsável{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

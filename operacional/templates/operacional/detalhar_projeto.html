@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Projeto {{ projeto.nome }}{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/projetos.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="projetos-page">
+
+    <div class="projetos-breadcrumb">
+        Início &gt; <a href="{% url 'operacional:gerenciar_projetos' %}">Gerenciar Projetos</a> &gt; {{ projeto.nome }}
+    </div>
+
+    <div class="projetos-header">
+        <div>
+            <h1>{{ projeto.nome }}</h1>
+            <p>Informações, responsáveis e bolsistas deste projeto.</p>
+        </div>
+        <div class="acoes">
+            <a class="btn-salvar" href="{% url 'operacional:editar_projeto' projeto.pk %}">Editar</a>
+        </div>
+    </div>
+
+    {% for message in messages %}
+        <p class="projetos-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <details class="projetos-panel" open>
+        <summary>Informações do projeto</summary>
+
+        <div class="projetos-content">
+            <dl class="info-grid">
+                <div>
+                    <dt>Categoria</dt>
+                    <dd>{{ projeto.categoria.nome }}</dd>
+                </div>
+                <div>
+                    <dt>Número do edital</dt>
+                    <dd>{{ projeto.numero_edital }}</dd>
+                </div>
+                <div>
+                    <dt>Status</dt>
+                    <dd><span class="status {{ projeto.status_do_projeto|lower }}">{{ projeto.get_status_do_projeto_display }}</span></dd>
+                </div>
+                <div>
+                    <dt>Período</dt>
+                    <dd>{{ projeto.data_inicio|date:"d/m/Y" }} a {{ projeto.data_fim|date:"d/m/Y" }}</dd>
+                </div>
+                <div>
+                    <dt>Carga horária semanal</dt>
+                    <dd>{{ projeto.carga_horaria_semanal }}h</dd>
+                </div>
+                <div>
+                    <dt>Bolsistas remunerados (vagas)</dt>
+                    <dd>{{ projeto.quantidade_bolsistas_remunerados }}</dd>
+                </div>
+                <div class="full">
+                    <dt>Descrição</dt>
+                    <dd>{{ projeto.descricao|linebreaksbr }}</dd>
+                </div>
+            </dl>
+        </div>
+    </details>
+
+    <details class="projetos-panel" open>
+        <summary>Responsáveis ({{ responsaveis|length }})</summary>
+
+        <div class="projetos-content">
+            <div class="tabela-container">
+                <table class="projetos-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Matrícula</th>
+                            <th>E-mail</th>
+                            <th>Situação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for supervisor in responsaveis %}
+                            <tr>
+                                <td>{{ supervisor.nome }}</td>
+                                <td>{{ supervisor.matricula }}</td>
+                                <td>{{ supervisor.email }}</td>
+                                <td>
+                                    <span class="situacao {% if supervisor.ativo %}ativo{% else %}inativo{% endif %}">
+                                        {% if supervisor.ativo %}Ativo{% else %}Inativo{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="projetos-vazio">Nenhum responsável vinculado a este projeto.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+
+    <details class="projetos-panel" open>
+        <summary>Bolsistas ({{ participacoes|length }})</summary>
+
+        <div class="projetos-content">
+            <div class="tabela-container">
+                <table class="projetos-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Matrícula</th>
+                            <th>Tipo</th>
+                            <th>Remuneração</th>
+                            <th>Período</th>
+                            <th>Situação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in participacoes %}
+                            <tr>
+                                <td>{{ p.nome_exibicao }}</td>
+                                <td>{{ p.bolsista.matricula }}</td>
+                                <td>{{ p.get_tipo_display }}</td>
+                                <td>{% if p.remuneracao %}R$ {{ p.remuneracao }}{% else %}—{% endif %}</td>
+                                <td>
+                                    {{ p.data_inicio|date:"d/m/Y" }}{% if p.data_fim %} a {{ p.data_fim|date:"d/m/Y" }}{% endif %}
+                                </td>
+                                <td>
+                                    <span class="situacao {% if p.ativo %}ativo{% else %}inativo{% endif %}">
+                                        {% if p.ativo %}Ativo{% else %}Inativo{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="projetos-vazio">Nenhum bolsista vinculado a este projeto.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+
+</div>
+{% endblock %}

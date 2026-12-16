@@ -1,38 +1,75 @@
 from django.urls import path
-from .views import (Index, bolsas, bolsistas, agendas, frequencia, registrar_entrada, 
-                    registrar_saida, criar_justificativa, monitor_qrcode, registrar_ponto_qr, ver_justificativa, 
-                    frequencia_bolsista_especifico, meus_bolsistas, registrar_ponto_manual, comprovantes_mensais, 
-                    relatorio_frequencia, lista_justificativas_supervisor, aprovar_rejeitar_justificativa, login_simples, 
-                    logout_simples, lista_justificativas_bolsista)
+from . import views
+
+app_name = "operacional"
 
 urlpatterns = [
-    path('index/', Index, name='index'),
-    path('bolsas/', bolsas, name='bolsas'),
-    path('bolsistas/', bolsistas, name='bolsistas'),
-    path('agendas/', agendas, name='agendas'),
+    path("", views.IndexView.as_view(), name="index"),
+    path("calendario-academico/", views.CalendarioAcademicoView.as_view(), name="calendario_academico"),
+    path("calendario-academico/novo/", views.CriarEventoAcademicoView.as_view(), name="criar_evento_academico"),
     
-    path('frequencia/', frequencia, name='frequencia'),
-    #path('frequencia/supervisor/', frequencia_supervisor, name='frequencia_supervisor'),
+    path("bolsistas/", views.BolsistasListView.as_view(), name="bolsistas"),
+    path("bolsas/", views.BolsasListView.as_view(), name="bolsas"),
     
-    path('frequencia/entrada/', registrar_entrada, name='registrar_entrada'),
-    path('frequencia/saida/', registrar_saida, name='registrar_saida'),
-    path('frequencia/<int:bolsista_id>/', frequencia_bolsista_especifico, name='frequencia_bolsista'),
-    path('frequencia/<int:frequencia_pk>/justificativa/', criar_justificativa, name='criar_justificativa'),
-    path('frequencia/<int:frequencia_pk>/ver_justificativa/', ver_justificativa, name='ver_justificativa'),
+    path("frequencia/", views.FrequenciaView.as_view(), name="frequencia"),
+    path("frequencia/<int:bolsista_id>/", views.FrequenciaBolsistaEspecificoView.as_view(), name="frequencia_bolsista"),
     
-    path('supervisor/ponto_manual/', registrar_ponto_manual, name='registrar_ponto_manual'),
-    path('supervisor/meus_bolsistas/', meus_bolsistas, name='meus_bolsistas'),
-    path('supervisor/justificativas/', lista_justificativas_supervisor, name='lista_justificativas_supervisor'),
-    path('supervisor/justificativa/<int:justificativa_pk>/acao/', aprovar_rejeitar_justificativa, name='aprovar_rejeitar_justificativa'),
-    path('supervisor/bolsista/<int:bolsista_id>/justificativas/', lista_justificativas_bolsista, name='lista_justificativas_bolsista'),
+    path("registrar-entrada/", views.RegistrarEntradaView.as_view(), name="registrar_entrada"),
+    path("registrar-saida/", views.RegistrarSaidaView.as_view(), name="registrar_saida"),
     
-    path('monitor/qrcode/', monitor_qrcode, name='monitor_qrcode'),
-    path('frequencia/registrar_qr/', registrar_ponto_qr, name='registrar_ponto_qr'),
+    path("meus-bolsistas/", views.MeusBolsistasView.as_view(), name="meus_bolsistas"),
+    
+    path("justificativa/criar/", views.CriarJustificativaView.as_view(), name="criar_justificativa"),
+    path("justificativa/criar/<int:frequencia_pk>/", views.CriarJustificativaView.as_view(), name="criar_justificativa_frequencia"),
+    path("justificativa/ver/<int:frequencia_pk>/", views.VerJustificativaView.as_view(), name="ver_justificativa"),
+    path("justificativas/bolsista/<int:bolsista_id>/", views.ListaJustificativasBolsistaView.as_view(), name="lista_justificativas_bolsista"),
+    path("justificativas/supervisor/", views.ListaJustificativasSupervisorView.as_view(), name="lista_justificativas_supervisor"),
+    path("justificativa/aprovar/<int:justificativa_pk>/", views.AprovarRejeitarJustificativaView.as_view(), name="aprovar_rejeitar_justificativa"),
 
-    path('comprovantes-mensais/', comprovantes_mensais, name='comprovantes_mensais'),
-    path('comprovantes-mensais/<int:bolsista_id>/', comprovantes_mensais, name='comprovantes_mensais_bolsista'),
-    path('relatorio-frequencia/<int:bolsista_id>/<int:ano>/<int:mes>/', relatorio_frequencia, name='relatorio_frequencia'),
+    path("minhas-tarefas/", views.MinhasTarefasView.as_view(), name="minhas_tarefas"),
+    path('tarefa/<int:pk>/', views.DetalharTarefaProjetoView.as_view(), name='detalhar_tarefa_projeto'),
+    path('detalhar-tarefa-bolsa/<int:pk>/', views.DetalharTarefaBolsaView.as_view(), name='detalhar_tarefa_bolsa'),
+    path("detalhes-minhas-tarefas/<int:objeto_id>/", views.DetalhesMinhasTarefasView.as_view(), name="detalhes_minhas_tarefas"),
+    path("adicionar-minhas-tarefas/", views.AdicionarTarefasView.as_view(), name="adicionar-minhas_tarefas"),
+    path("editar-tarefa/<int:pk>/", views.EditarTarefaBolsaView.as_view(), name="editar_tarefa"),
+    path("editar-tarefa-projeto/<int:pk>/", views.EditarTarefaProjetoView.as_view(), name="editar_tarefa_projeto"),
+    
 
-    path('', login_simples, name='login_simples'),
-    path('logout/', logout_simples, name='logout_simples'),
+    path("minha-agenda/", views.MinhaAgendaView.as_view(), name="minha_agenda"),
+    
+    path("monitor-qrcode/", views.MonitorQRCodeView.as_view(), name="monitor_qrcode"),
+    path("registrar-ponto-qr/", views.RegistrarPontoQRView.as_view(), name="registrar_ponto_qr"),
+    path("autenticar-ponto/", views.AutenticarPontoView.as_view(), name="autenticar_ponto"),
+    
+    path("comprovantes/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais"),
+    path("comprovantes/<int:bolsista_id>/", views.ComprovantesMensaisView.as_view(), name="comprovantes_mensais_bolsista"),
+    path("relatorio/<int:bolsista_id>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia"),
+    path("relatorio/<int:bolsista_id>/<int:ano>/<int:mes>/", views.RelatorioFrequenciaView.as_view(), name="relatorio_frequencia_periodo"),
+    path('relatorio/pdf/<int:bolsista_id>/<int:mes>/<int:ano>/', views.gerar_pdf_frequencia, name='gerar_pdf'),
+
+    path('setores/', views.GerenciarSetoresView.as_view(), name='gerenciar_setores'),
+    path('setores/novo/', views.CriarSetorView.as_view(), name='criar_setor'),
+    path('setores/<int:pk>/', views.DetalharSetorView.as_view(), name='detalhar_setor'),
+
+    path("vinculos/<str:tipo>/<int:objeto_id>/adicionar-bolsista/", views.AdicionarBolsistaVinculoView.as_view(), name="adicionar_bolsista_vinculo"),
+
+    path('projetos/', views.GerenciarProjetosView.as_view(), name='gerenciar_projetos'),
+    path('projetos/novo/', views.CriarProjetoView.as_view(), name='criar_projeto'),
+    path('projetos/<int:pk>/', views.DetalharProjetoView.as_view(), name='detalhar_projeto'),
+    path('projetos/<int:pk>/editar/', views.EditarProjetoView.as_view(), name='editar_projeto'),
+
+    path('bolsistas/novo/', views.CriarBolsistaView.as_view(), name='criar_bolsista'),
+    path('supervisores/', views.GerenciarSupervisoresView.as_view(), name='gerenciar_supervisores'),
+    path('supervisores/novo/', views.CriarSupervisorView.as_view(), name='criar_supervisor'),
+
+   
+
+
+
+
+
+    #AVISOS
+    path('avisos/', views.ListaAvisosView.as_view(), name='lista_avisos'),
+    path('avisos/<int:pk>/marcar-visto/', views.MarcarAvisoVistoView.as_view(), name='marcar_aviso_visto'
+    ),
 ]

@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+    Adicionar Tarefas
+{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/adicionar_tarefas.css' %}">
+{% endblock %}
+
+{% block main %}
+
+<div class="add_tarefas-page">
+
+    <div class="minhas_tarefas-breadcrumb">
+        Início > Minhas Tarefas > {% if object %}Editar Tarefa{% else %}Nova Tarefa{% endif %}
+    </div>
+
+    <div class="agenda-header">
+        <div>
+            {% if object %}
+                <h1>Editar Tarefa</h1>
+
+            {% elif tipo == 'bolsa' %}
+                <h1>Nova Tarefa de Bolsa - {{ objeto.titulo }}</h1>
+
+            {% elif tipo == 'projeto' %}
+                <h1>Nova Tarefa de Projeto - {{ projeto.nome }}</h1>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-container-h1">
+            <h1>Informações básicas</h1>
+        </div>
+        <div class="form-container">
+            {% csrf_token %}
+            <input type="hidden" name="tipo" value="{{ tipo }}">
+            <input type="hidden" name="objeto_id" value="{{ objeto.id }}">
+
+            {% if form.bolsista_destino %}
+                <div class="form-row">
+                    <div class="form-group">
+                        <div>
+                            <span style="color: red;">*</span>
+                            {{ form.bolsista_destino.label_tag }}
+                        </div>
+                        {{ form.bolsista_destino }}
+                        {% if form.bolsista_destino.errors %}
+                            <div class="error-message">
+                                {{ form.bolsista_destino.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.titulo.label_tag }}
+                    </div>
+                    {{ form.titulo }}
+                    {% if form.titulo.errors %}
+                        <div class="error-message">
+                            {{ form.titulo.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                {% if tipo == 'projeto' %}
+                    <div class="form-group">
+                        <div>
+                            <span style="color: red;">*</span>
+                            {{ form.projeto.label_tag }}
+                        </div>
+
+                        {{ form.projeto }}
+
+                        {% if form.projeto.errors %}
+                            <div class="error-message">
+                                {{ form.projeto.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+            </div>
+
+                <div>
+                    <span style="color: red;">*</span>
+                    {{ form.descricao.label_tag }}
+                </div>
+                {{ form.descricao }}
+                {% if form.descricao.errors %}
+                    <div class="error-message">
+                        {{ form.descricao.errors }}
+                    </div>
+                {% endif %}
+
+            <div class="form-row">
+
+                <div class="form-group">
+                    {{ form.data_limite.label_tag }}
+                    {{ form.data_limite }}
+                    {% if form.data_limite.errors %}
+                        <div class="error-message">
+                            {{ form.data_limite.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.prioridade.label_tag }}
+                    </div>
+                    {{ form.prioridade }}
+                    {% if form.prioridade.errors %}
+                        <div class="error-message">
+                            {{ form.prioridade.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <div>
+                        <span style="color: red;">*</span>
+                        {{ form.status.label_tag }}
+                    </div>
+                    {{ form.status }}
+                    {% if form.status.errors %}
+                        <div class="error-message">
+                            {{ form.status.errors }}
+                        </div>
+                    {% endif %}
+              </div>
+            </div>
+
+            {{ form.anexo.label_tag }}
+            {{ form.anexo }}
+            <p style="font-size: 12px; color: #888;">Tamanho máximo permitido: 10,0 MB. Os tipos de arquivos permitidos são: .pdf, .jpeg, .jpg, .png</p>
+            {% if form.anexo.errors %}
+                <div class="error-message">
+                    {{ form.anexo.errors }}
+                </div>
+            {% endif %}
+                <p>TIPO: {{ tipo }}</p>
+            {% if object %}
+                {% if tipo == 'projeto' %}
+                    <div class="form-buttons">
+                        <button type="submit" class="btn-primary">Editar Tarefa</button>
+                        <a class="btn-cancelar" href="{% url 'operacional:detalhar_tarefa_projeto'  object.id %}">Cancelar</a>
+                    </div>
+                {% elif tipo == 'bolsa' %}
+                    <div class="form-buttons">
+                        <button type="submit" class="btn-primary">Editar Tarefa</button>
+                        <a class="btn-cancelar" href="{% url 'operacional:detalhar_tarefa_bolsa'  object.id %}">Cancelar</a>
+                    </div>
+                {% endif %}
+           {% else %}
+                <div class="form-buttons">
+                    <button type="submit" class="btn-primary">Adicionar Tarefa</button>
+
+                    {% if tipo == 'bolsa' %}
+                        <a class="btn-cancelar"
+                        href="{% url 'operacional:detalhes_minhas_tarefas' objeto.pk %}?tipo=bolsa">
+                            Cancelar
+                        </a>
+
+                    {% elif tipo == 'projeto' %}
+                        <a class="btn-cancelar"
+                        href="{% url 'operacional:detalhes_minhas_tarefas' projeto.pk %}?tipo=projeto">
+                            Cancelar
+                        </a>
+
+                    {% else %}
+                        <a class="btn-cancelar" href="{% url 'operacional:minhas_tarefas' %}">
+                            Cancelar
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+        </div>
+    </form>
+</div>
+
+{% endblock %}

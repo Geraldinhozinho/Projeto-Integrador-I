@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/frequencia.css' %}">
+    <link rel="stylesheet" href="{% static 'operacional/css/lista_justificativas.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="frequencia-page">
+
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="breadcrumb">
+        Início > Supervisor > Justificativas
+    </div>
+
+    <h1 class="frequencia-titulo">Justificativas de Todos os Bolsistas</h1>
+    <h2 class="frequencia-subtitulo">Gerenciamento geral de justificativas</h2>
+    <div class="lista-painel">
+
+        <!-- Filtro por status -->
+        <div class="filtros">
+            <a href="?status=TODAS" class="btn-filtro {% if status_filtro == 'TODAS' %}ativo{% endif %}">Todas</a>
+            <a href="?status=PENDENTE" class="btn-filtro {% if status_filtro == 'PENDENTE' %}ativo{% endif %}">Pendentes</a>
+            <a href="?status=APROVADA" class="btn-filtro {% if status_filtro == 'APROVADA' %}ativo{% endif %}">Aprovadas</a>
+            <a href="?status=REJEITADA" class="btn-filtro {% if status_filtro == 'REJEITADA' %}ativo{% endif %}">Rejeitadas</a>
+        </div>
+
+        <div class="tabela-container">
+            <table class="tabela-frequencia">
+                <thead>
+                    <tr>
+                        <th>Bolsista</th>
+                        <th>Período da Ausência</th>
+                        <th>Motivo</th>
+                        <th>Status</th>
+                        <th>Frequência Vinculada</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for justificativa in justificativas %}
+                    <tr>
+                        <td>{{ justificativa.bolsista.nome }}</td>
+                        <td>
+                            <strong>{{ justificativa.data_inicio|date:"d/m/Y" }}</strong>
+                            {% if justificativa.data_final != justificativa.data_inicio %}
+                                <br><small class="text-muted">até {{ justificativa.data_final|date:"d/m/Y" }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="celula-motivo">{{ justificativa.motivo|truncatechars:60 }}</td>
+                        <td>
+                            <span class="etiqueta-status etiqueta-{{ justificativa.status|lower }}">
+                                {{ justificativa.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if justificativa.frequencia %}
+                                {{ justificativa.frequencia.data|date:"d/m/Y" }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="opcoes">
+                            {% if justificativa.frequencia %}
+                                <a href="{% url 'operacional:ver_justificativa' justificativa.frequencia.pk %}" class="btn-link">
+                                    Ver Detalhes
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="sem-registros">
+                            {% if status_filtro != 'TODAS' %}
+                                Nenhuma justificativa encontrada com o filtro selecionado.
+                            {% else %}
+                                Nenhuma justificativa encontrada.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+</div>
+{% endblock %}

@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/relatorio.css' %}">
+{% endblock %}
+
 {% block main %}
-<link rel="stylesheet" href="{% static 'css/relatorio.css' %}">
 
 <div class="frequencia-page">
 
@@ -47,7 +50,7 @@
 
                     <td class="assinatura">
                         {% if registro.assinatura %}
-                            {{ registro.assinatura }}
+                            {{ registro.bolsista.nome }}
                         {% endif %}
 
                         {% if registro.ausente %}
@@ -60,7 +63,7 @@
                     <td>
                         {% if registro.observacao %}
                             <span class="etiqueta-status etiqueta-status-observacao">
-                                {{ registro.observacao }}
+                                {{ registro.get_observacao_display  }}
                             </span>
                         {% endif %}
                     </td>
@@ -68,30 +71,32 @@
                     <td>
                         {% if registro.status %}
                             <span class="etiqueta-status etiqueta-status-status">
-                                {{ registro.status }}
+                                {{ registro.get_status_display }}
                             </span>
                         {% endif %}
                     </td>
 
                     <td class="documento">
-                        {% if registro.documento %}
-                            <a href="{{ registro.documento.url }}"
+                        {% if registro.documentos %}
+                            <a href="{{ registro.documentos.url }}"
                                target="_blank"
                                rel="noopener noreferrer">
-                                {{ registro.documento.name|cut:"requisicoes_docs/" }}
+                                {{ registro.documentos.name|cut:"requisicoes_docs/" }}
                             </a>
                         {% endif %}
                     </td>
 
                     <td class="opcoes">
-                        {% if registro.justificativa.first %}
-                            <a href="{% url 'ver_justificativa' registro.pk %}" 
+                        {% if registro.justificativas.exists %}
+                            <!-- CORREÇÃO: Adicionado namespace 'operacional:' -->
+                            <a href="{% url 'operacional:ver_justificativa' registro.pk %}" 
                                class="btn-link" 
                                title="Visualizar justificativa enviada">
                                 Ver Justificativa
                             </a>
                         {% elif registro.status == 'FALTA' %}
-                            <a href="{% url 'criar_justificativa' registro.pk %}" 
+                            <!-- CORREÇÃO: Adicionado namespace 'operacional:' e usado o nome específico da URL com PK -->
+                            <a href="{% url 'operacional:criar_justificativa_frequencia' registro.pk %}" 
                                class="btn-link" 
                                title="Enviar justificativa para esta falta">
                                 Justificar
@@ -131,7 +136,7 @@
         <div class="comprovante-conteudo">
             <div class="comprovante-texto">
                 <p>
-                    Este documento foi emitido pelo Ponto de frequencia em
+                    Este documento foi emitido pelo Ponto de frequência em
                     {{ data_emissao|date:"d/m/Y"|default:"00/00/0000" }},
                     para comprovar sua autenticidade faça a leitura do
                     QRCode ao lado ou acesse
@@ -160,7 +165,7 @@
                      src="{{ qr_code_url }}"
                      alt="QR Code de autenticação do documento">
             {% else %}
-                <img class="qr-code" src="{% static 'img/qr-code.png' %}"
+                <img class="qr-code" src="{% static 'img/qr-code.png' %}">
             {% endif %}
         </div>
     </section>

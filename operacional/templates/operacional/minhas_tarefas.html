@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+    Minhas Tarefas
+{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/minhas_tarefas.css' %}">
+    
+{% endblock %}
+
+{% block main %}
+<div class="minhas_tarefas-page">
+
+    <div class="minhas_tarefas-breadcrumb">
+        Início > Minhas Tarefas
+    </div>
+
+    <div class="agenda-header">
+        <div>
+            <h1>Minhas Tarefas</h1>
+            <p>Visualize suas tarefas mensais</p>
+        </div>
+        <div class='conj-button'>
+            <a class="btn-minha_agenda" href="{% url 'operacional:minha_agenda' %}">
+                <img src="{% static 'img/calendar_dark.svg' %}" alt="" class="icone">
+                Minha agenda
+            </a>
+        </div>
+    </div>
+
+    <div class="minhas_tarefas-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="bolsa" role="tab">Bolsa</button>
+        <button type="button" class="tab-btn" data-tab="projetos" role="tab">Projetos</button>
+    </div>
+    
+    <div class="buscar">
+        <img src="{% static 'img/search_dark.svg' %}" alt="Pesquisar" class="icone">
+        <input type="text" id="buscar-tarefa" name="busca" placeholder="Buscar tarefa ou projeto">
+    </div>
+
+    <div class="minhas-taferas-tabela-container">
+
+        <!-- ================= ABA BOLSA ================= -->
+        <div class="tab-panel active" id="tab-bolsa">
+            <table class="minhas-taferas-tabela-frequencia">
+                <thead>
+                    <tr>
+                        <th>Bolsa</th>
+                        <th>Setor</th>
+                        <th>Tarefas</th>
+                        <th>Status da bolsa</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bolsa in bolsas %}
+                        <tr class="data-row">
+                            <td>{{ bolsa.bolsa__titulo }}</td>
+                            <td>{{ bolsa.bolsista__setor__nome|default:"Sem setor" }}</td>
+                            <td>
+                                <div class="quantidade_div">
+                                    <p class="quantidade">{{ bolsa.quantidade_tarefas }}</p>
+                                </div>
+                            </td>
+                            <td class="quantidade_div">
+                                {% if bolsa.bolsa__ativo %}
+                                    <p class="status-em-andamento">Ativa</p>
+                                {% else %}
+                                    <p class="status-cancelado">Inativa</p>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a class="detalhar" href="{% url 'operacional:detalhes_minhas_tarefas' bolsa.bolsa__id %}?tipo=bolsa">Detalhar</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 20px;">Nenhuma bolsa encontrada.</td>
+                        </tr>
+                    {% endfor %}
+                    
+                    <tr id="no-results-bolsa" class="no-results-row">
+                        <td colspan="5">
+                            <div class="no-results-content">
+                                <img src="{% static 'img/search_dark.svg' %}" alt="Sem resultados" class="no-results-icon">
+                                <p>Nenhuma bolsa encontrada para "<strong class="search-term-display"></strong>"</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ================= ABA PROJETOS ================= -->
+        <div class="tab-panel" id="tab-projetos">
+            <table class="minhas-taferas-tabela-frequencia">
+                <thead>
+                    <tr>
+                        <th>Projeto</th>
+                        <th>Setor</th>
+                        <th>Tarefas</th>
+                        <th>Status do projeto</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for projeto in projetos %}
+                        <tr class="data-row">
+                            <td>{{ projeto.projeto__nome }}</td>
+                            <td>{{ projeto.projeto__categoria__nome }}</td>
+                            <td>
+                                <div class="quantidade_div">
+                                    <p class="quantidade">{{ projeto.quantidade_tarefas }}</p>
+                                </div>
+                            </td>
+                            <td class="quantidade_div">
+                                {% if projeto.projeto__status_do_projeto == 'EM_ANDAMENTO' %}
+                                    <p class="status-em-andamento">Em andamento</p>
+                                {% elif projeto.projeto__status_do_projeto == 'CONCLUIDO' %}
+                                    <p class="status-concluido">Concluído</p>
+                                {% elif projeto.projeto__status_do_projeto == 'CANCELADO' %}
+                                    <p class="status-cancelado">Cancelado</p>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a class="detalhar" href="{% url 'operacional:detalhes_minhas_tarefas' projeto.projeto__id %}?tipo=projeto">Detalhar</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 20px;">Nenhum projeto encontrado.</td>
+                        </tr>
+                    {% endfor %}
+
+                    <tr id="no-results-projetos" class="no-results-row">
+                        <td colspan="5">
+                            <div class="no-results-content">
+                                <img src="{% static 'img/search_dark.svg' %}" alt="Sem resultados" class="no-results-icon">
+                                <p>Nenhum projeto encontrado para "<strong class="search-term-display"></strong>"</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+    const botoes = document.querySelectorAll('.tab-btn');
+    const paineis = document.querySelectorAll('.tab-panel');
+    const campoBusca = document.getElementById('buscar-tarefa');
+
+    botoes.forEach(botao => {
+        botao.addEventListener('click', () => {
+            botoes.forEach(b => b.classList.remove('active'));
+            paineis.forEach(p => p.classList.remove('active'));
+
+            botao.classList.add('active');
+            const painel = document.getElementById('tab-' + botao.dataset.tab);
+
+            if (painel) {
+                painel.classList.add('active');
+            }
+
+            campoBusca.value = '';
+            
+            paineis.forEach(p => {
+                p.querySelectorAll('tbody tr.data-row').forEach(linha => {
+                    linha.style.display = '';
+                });
+                const noResults = p.querySelector('.no-results-row');
+                if (noResults) noResults.style.display = 'none';
+            });
+        });
+    });
+
+    campoBusca.addEventListener('input', () => {
+        const painelAtivo = document.querySelector('.tab-panel.active');
+        if (!painelAtivo) return;
+
+        const pesquisa = campoBusca.value.toLowerCase().trim();
+        const linhasDados = painelAtivo.querySelectorAll('tbody tr.data-row');
+        const noResultsRow = painelAtivo.querySelector('.no-results-row');
+        const searchTermDisplay = noResultsRow ? noResultsRow.querySelector('.search-term-display') : null;
+
+        let visiveis = 0;
+
+        linhasDados.forEach(linha => {
+            const conteudo = linha.textContent.toLowerCase();
+            if (conteudo.includes(pesquisa)) {
+                linha.style.display = '';
+                visiveis++;
+            } else {
+                linha.style.display = 'none';
+            }
+        });
+
+        if (visiveis === 0 && pesquisa !== '' && noResultsRow) {
+            noResultsRow.style.display = 'table-row';
+            if (searchTermDisplay) searchTermDisplay.textContent = campoBusca.value;
+            
+            const contentDiv = noResultsRow.querySelector('.no-results-content');
+            contentDiv.style.animation = 'none';
+            contentDiv.offsetHeight;  
+            contentDiv.style.animation = 'fadeInUp 0.4s ease-out forwards';
+            
+        } else if (noResultsRow) {
+            noResultsRow.style.display = 'none';
+        }
+    });
+</script>
+
+{% endblock %}

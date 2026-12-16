@@ -1,118 +1,110 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/ver_justificativa.css' %}">
+{% endblock %}
+
 {% block main %}
-<link rel="stylesheet" href="{% static 'css/justificativa.css' %}">
-
 <div class="justificativa-page">
-
     <h1 class="page-title">Cadastrar Justificativa de Falta</h1>
 
     <form method="post" enctype="multipart/form-data" class="form-justificativa">
         {% csrf_token %}
 
-        <fieldset class="form-section">
-            <legend>Dados Gerais</legend>
+        <!-- Dados Gerais -->
+        <div class="form-section">
+            <div class="section-header">Dados Gerais</div>
             
             <div class="form-row">
                 <div class="form-group">
-                    <label for="data_inicio">
-                        <span class="required">*</span> Data de Início
+                    <label for="{{ form.data_inicio.id_for_label }}">
+                        <span class="required">*</span> {{ form.data_inicio.label }}:
                     </label>
-                    <input type="date" 
-                           id="data_inicio" 
-                           name="data_inicio" 
-                           required
-                           {% if form.data_inicio.value %}value="{{ form.data_inicio.value }}"{% endif %}>
+                    {{ form.data_inicio }}
+                    {% if form.data_inicio.errors %}
+                        <div class="error-message">{{ form.data_inicio.errors }}</div>
+                    {% endif %}
                 </div>
 
                 <div class="form-group">
-                    <label for="data_final">
-                        <span class="required">*</span> Data Final
+                    <label for="{{ form.data_final.id_for_label }}">
+                        <span class="required">*</span> {{ form.data_final.label }}:
                     </label>
-                    <input type="date" 
-                           id="data_final" 
-                           name="data_final" 
-                           required
-                           {% if form.data_final.value %}value="{{ form.data_final.value }}"{% endif %}>
+                    {{ form.data_final }}
+                    {% if form.data_final.errors %}
+                        <div class="error-message">{{ form.data_final.errors }}</div>
+                    {% endif %}
                 </div>
             </div>
 
+            <!-- Campo apenas visual, calculado pelo JS -->
             <div class="form-group">
-                <label for="quantidade_dias">
-                    <span class="required">*</span> Quantidade de Dias
-                </label>
-                <input type="number" 
-                       id="quantidade_dias" 
-                       name="quantidade_dias" 
-                       min="1" 
-                       readonly
-                       class="input-readonly">
+                <label>Quantidade de Dias:</label>
+                <input type="number" id="quantidade_dias" name="quantidade_dias" min="1" readonly class="input-readonly">
             </div>
 
             <div class="alert-warning" id="alert-15-dias" style="display: none;">
                 Caso sua ausência ultrapasse 15 dias, contate seu supervisor geral.
             </div>
-        </fieldset>
+        </div>
 
-        <fieldset class="form-section">
-            <legend>Detalhamento</legend>
+        <!-- Detalhamento -->
+        <div class="form-section">
+            <div class="section-header">Detalhamento</div>
             
             <div class="form-group">
-                <label for="motivo">
-                    <span class="required">*</span> Motivo
+                <label for="{{ form.motivo.id_for_label }}">
+                    <span class="required">*</span> {{ form.motivo.label }}:
                 </label>
-                <select id="motivo" name="motivo" required>
-                    <option value="">Selecione...</option>
-                    <option value="MEDICO" {% if form.motivo.value == 'MEDICO' %}selected{% endif %}>Atestado Médico</option>
-                    <option value="PESSOAL" {% if form.motivo.value == 'PESSOAL' %}selected{% endif %}>Motivo Pessoal</option>
-                    <option value="ACADEMICO" {% if form.motivo.value == 'ACADEMICO' %}selected{% endif %}>Compromisso Acadêmico</option>
-                    <option value="FAMILIA" {% if form.motivo.value == 'FAMILIA' %}selected{% endif %}>Problema Familiar</option>
-                    <option value="OUTRO" {% if form.motivo.value == 'OUTRO' %}selected{% endif %}>Outro</option>
-                </select>
+                {{ form.motivo }}
+                {% if form.motivo.errors %}
+                    <div class="error-message">{{ form.motivo.errors }}</div>
+                {% endif %}
             </div>
 
-            <div class="form-group">
-                <label for="informacao_complementar">Informação Complementar</label>
-                <textarea id="informacao_complementar" 
-                          name="informacao_complementar" 
-                          rows="6"
-                          placeholder="Descreva detalhes adicionais sobre a justificativa...">{% if form.informacao_complementar.value %}{{ form.informacao_complementar.value }}{% endif %}</textarea>
+            <div class="form-group form-group-full">
+                <label for="{{ form.informacao_complementar.id_for_label }}">
+                    {{ form.informacao_complementar.label }}:
+                </label>
+                <div class="form-group-full-content">
+                    {{ form.informacao_complementar }}
+                    <span class="textarea-counter-wrapper">
+                        <span class="textarea-counter" id="contador-caracteres">0</span> caracteres informados.
+                    </span>
+                </div>
             </div>
-        </fieldset>
+        </div>
 
-        <fieldset class="form-section">
-            <legend>Anexos</legend>
+        <!-- Anexos -->
+        <div class="form-section">
+            <div class="section-header">Anexos</div>
             
             <div class="form-group">
-                <label for="anexo">
-                    <span class="required">*</span> Anexo
+                <label for="{{ form.anexo.id_for_label }}">
+                    <span class="required">*</span> {{ form.anexo.label }}:
                 </label>
-                <input type="file" 
-                       id="anexo" 
-                       name="anexo" 
-                       accept=".pdf,.jpg,.jpeg,.png"
-                       required>
+                {{ form.anexo }}
                 <small class="form-help">
-                    Tamanho máximo permitido: 10MB. Tipos de arquivo: PDF, JPG, PNG
+                    Tamanho máximo permitido: <strong>10MB</strong>. Tipos de arquivo: PDF, JPG, PNG
                 </small>
                 {% if form.anexo.errors %}
                     <div class="error-message">{{ form.anexo.errors }}</div>
                 {% endif %}
             </div>
-        </fieldset>
+        </div>
 
+        <!-- Ações -->
         <div class="form-actions">
             <button type="submit" class="btn btn-success">Salvar</button>
-            <a href="{% url 'frequencia' %}" class="btn btn-secondary">Cancelar</a>
+            <a href="{% url 'operacional:frequencia' %}" class="btn btn-secondary">Cancelar</a>
         </div>
     </form>
 </div>
 
 <script>
-    // Calcula quantidade de dias automaticamente
-    const dataInicio = document.getElementById('data_inicio');
-    const dataFinal = document.getElementById('data_final');
+    const dataInicio = document.getElementById('{{ form.data_inicio.id_for_label }}');
+    const dataFinal = document.getElementById('{{ form.data_final.id_for_label }}');
     const quantidadeDias = document.getElementById('quantidade_dias');
     const alert15Dias = document.getElementById('alert-15-dias');
 
@@ -135,5 +127,17 @@
 
     dataInicio.addEventListener('change', calcularDias);
     dataFinal.addEventListener('change', calcularDias);
+
+    calcularDias();
+
+    const textarea = document.getElementById('{{ form.informacao_complementar.id_for_label }}');
+    const contador = document.getElementById('contador-caracteres');
+
+    if (textarea && contador) {
+        textarea.addEventListener('input', function() {
+            contador.textContent = this.value.length;
+        });
+        contador.textContent = textarea.value.length;
+    }
 </script>
 {% endblock %}

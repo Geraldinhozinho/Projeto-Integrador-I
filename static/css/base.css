@@ -15,6 +15,7 @@
 .layout {
     display: flex;
     flex: 1;
+    position: relative;
 }
 
 
@@ -26,6 +27,13 @@ header {
     padding: 1.3rem;
     width: 270px;
     flex-shrink: 0; 
+    box-shadow: 4px 0px 12px rgba(10, 20, 30, 0.25),
+                0px 12px 41px rgba(10, 20, 30, 0.15);
+}
+
+header {
+    position: relative;
+    z-index: 100;
 }
 
 #topo{
@@ -59,10 +67,12 @@ header {
     position: absolute;
     right: -8px;
     top: -8px;
+    color: var(--white);
 }
 
 #botao_sino{
     position: relative;
+
 }
 
 #group_user{
@@ -91,6 +101,23 @@ header {
     background-color: var(--white);
     border-radius: 50%;
     
+}
+
+#icon_pessoa1{
+    display: flex;
+    background-color: var(--white);
+    background-color: var(--white);
+    border-radius: 50%;
+    
+}
+
+.foto-usuario {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
 }
 
 #pessoa{
@@ -251,13 +278,123 @@ footer {
 }
 
 .footer-item {
-    background-color: var(--black);
-    width: 100px;
+    display: flex;
+    width: 130px;
     height: 20px;
     margin: 1rem;
+    align-items: center;
+    gap: 10px;
+    background-color: var(--grey);
+    border-radius: 8px;
+    padding: 12px 8px;
+}
+
+.footer-item img{
+    width: 16px;
+    height: 16px;
+}
+
+.footer-item p{
+    font-size: 14px;
+}
+
+.footer-item a{
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    text-decoration: none;
+    color: var(--black-3);
+}
+
+.status-header{
+    text-align: center;
+    margin-bottom: 30px; 
+    padding: 20px; 
+    background: var(--white-3); 
+    border-radius: 8px;
+}
+
+.etiqueta-status {
+    font-size: 1.2em; 
+    padding: 8px 20px;
+}
+
+.form-actions {
+    display: flex; 
+    gap: 10px; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-top: 30px;
 }
 
 
+#toggle-sidebar img {
+    width: 24px;
+    height: 24px;
+     
+}
+
+header {
+    transition: width 0.3s ease, min-width 0.3s ease, padding 0.3s ease;
+}
+
+.layout.sidebar-recolhida header {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+.layout.sidebar-recolhida .area-principal {
+    flex: 1;
+    min-width: 0;
+}
+.layout {
+    position: relative;
+}
+
+.layout.sidebar-recolhida header {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+#toggle-sidebar {
+    position: absolute;
+    top: 50%;
+    left: 280px;
+    transform: translate(-50%, -50%);
+    z-index: 1000;
+
+    border: none;
+    background: transparent;
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition: left 0.3s ease;
+}
+
+
+#opcoes1,
+#opcoes_supervisor {
+    display: none;
+}
+
+#opcoes1 a.item-selecionado,
+#opcoes_supervisor a.item-selecionado {
+    color: #206f13;
+}
+
+.sidebar-inicial-recolhida .layout header {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
 
 :root{
     --white: #fff;
@@ -273,6 +410,7 @@ footer {
     --grey: #999999;
     --grey-2: #595959;
     --grey-3: #D8D8D8;
+    --grey-4: #D9D9D9;
     --red: #c20a0a;
     --red-2: #F18282;
     --red-3: #FF9999;
@@ -288,6 +426,9 @@ footer {
     --green-4: #CCFFD6;
     --green-5: #7DE88D;
     --orange: #f39c12;
+    --orange-2: #FFC107;
+    --yellow: #FFFFCC;
+    --yellow-2: #E3DC02;
 
     --borda: 1px solid rgba(255, 255, 255, 0.4);
     --borda-2: 1px solid rgba(255, 255, 255);
@@ -297,4 +438,5 @@ footer {
     --borda-blue: 1px solid var(--blue);
     --borda-white: 1px solid var(--white-4);
     --borda-green: 1px solid var(--green-5);
+    --borda-orange: 1px solid var(--orange);
 }

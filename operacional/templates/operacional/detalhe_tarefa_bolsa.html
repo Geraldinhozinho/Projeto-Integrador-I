@@ -1,0 +1,135 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block main %}
+
+<link rel="stylesheet" href="{% static 'operacional/css/detalhe_tarefa_bolsa.css' %}">
+
+<div class="projeto-page">
+
+    <div class="projeto-breadcrumb">
+        Início > Minhas Tarefas > Detalhes de Tarefas > Tarefa detalhada de bolsa
+    </div>
+
+    <div class="projeto-header">
+        <h1>Gestão de tarefas</h1>
+
+        <div class="conj-button">
+            <a href="{% url 'operacional:minha_agenda' %}" class="btn-minha_agenda">
+                <img src="{% static 'img/calendar_dark.svg' %}" alt="" class="icone">
+                Minha agenda
+            </a>
+
+            <a class="btn-editar" href="{% url 'operacional:editar_tarefa' tarefa.id %}">
+                <img src="{% static 'operacional/img/lapis.png' %}" alt="Tarefa" class="icone">
+                Editar Tarefa
+            </a>
+        </div>
+    </div>
+
+    <details class="projeto-panel dados-panel" open>
+        <summary>Dados da tarefa</summary>
+
+        <div class="dados-content">
+
+            <div class="dado-item">
+                <label><strong>Título:</strong></label>
+                <span>{{ tarefa.titulo }}</span>
+            </div>
+
+            <div class="dado-item">
+                <label><strong>Prazo:</strong></label>
+                <span>{{ tarefa.data_limite|date:"d/m/Y H:i" }}</span>
+            </div>
+
+            <div class="dado-item">
+                <label><strong>Prioridade:</strong></label>
+
+                {% if tarefa.prioridade == 'BAIXA' %}
+                    <span class="status-em-andamento">Baixa</span>
+                {% elif tarefa.prioridade == 'MEDIA' %}
+                    <span class="status-pendente">Média</span>
+                {% elif tarefa.prioridade == 'ALTA' %}
+                    <span class="status-cancelada">Alta</span>
+                {% endif %}
+            </div>
+
+            <div class="dado-item">
+                <label><strong>Status:</strong></label>
+
+                {% if tarefa.status == 'PENDENTE' %}
+                    <span class="status-pendente">Pendente</span>
+                {% elif tarefa.status == 'CONCLUIDA' %}
+                    <span class="status-concluida">Concluída</span>
+                {% elif tarefa.status == 'CANCELADA' %}
+                    <span class="status-cancelada">Cancelada</span>
+                {% elif tarefa.status == 'EM_ANDAMENTO' %}
+                    <span class="status-em-andamento">Em andamento</span>
+                {% endif %}
+            </div>
+
+            <div class="dado-item">
+                <label><strong>Anexo:</strong></label>
+
+                {% if tarefa.anexo %}
+                    <a href="{{ tarefa.anexo.url }}" target="_blank">
+                        Visualizar anexo
+                    </a>
+                {% else %}
+                    <span>Sem anexo</span>
+                {% endif %}
+            </div>
+
+        </div>
+    </details>
+
+    <details class="projeto-panel dados-panel" open>
+        <summary>Descrição</summary>
+
+        <div class="dados-content-descricao">
+            <div class="dado-item-descricao">
+                <span>{{ tarefa.descricao }}</span>
+            </div>
+        </div>
+    </details>
+
+    <details class="projeto-panel dados-panel" open>
+        <summary>Informações da bolsa</summary>
+
+        <div class="dados-content">
+
+            <div class="dado-item">
+                <label><strong>Bolsa:</strong></label>
+                <span>{{ tarefa.bolsa.titulo }}</span>
+            </div>
+
+            <div class="dado-item">
+                <label><strong>Setor:</strong></label>
+                <span>
+                    {{ tarefa.bolsista.setor.nome|default:"Sem setor" }}
+                </span>
+            </div>
+
+            <div class="dado-item">
+                <label><strong>Bolsista responsável:</strong></label>
+                <span>{{ tarefa.bolsista.nome }}</span>
+            </div>
+
+            <div class="dado-item">
+                <label><strong>Supervisores:</strong></label>
+                <span>
+                    {% for supervisor in tarefa.supervisores.all %}
+                        {{ supervisor.nome }}{% if not forloop.last %}, {% endif %}
+                    {% empty %}
+                        -
+                    {% endfor %}
+                </span>
+            </div>
+
+        </div>
+    </details>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Novo Setor{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/setores.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="setores-page">
+
+    <div class="setores-breadcrumb">
+        Início &gt; <a href="{% url 'operacional:gerenciar_setores' %}">Gerenciar Setores</a> &gt; Novo setor
+    </div>
+
+    <div class="setores-header">
+        <div>
+            <h1>Novo setor</h1>
+            <p>Preencha os dados para cadastrar um setor.</p>
+        </div>
+    </div>
+
+    {% for message in messages %}
+        <p class="setores-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <div class="setores-panel">
+        <div class="setores-panel-titulo">Dados do setor</div>
+
+        <form method="post" class="form-content">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>
+                    {{ form.nome }}
+                    {{ form.nome.errors }}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a class="btn-cancelar" href="{% url 'operacional:gerenciar_setores' %}">Cancelar</a>
+                <button type="submit" class="btn-salvar">Salvar</button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

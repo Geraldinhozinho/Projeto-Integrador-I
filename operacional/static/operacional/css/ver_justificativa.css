@@ -1,0 +1,365 @@
+/* ================================
+   VER JUSTIFICATIVA
+================================ */
+
+.justificativa-page {
+    width: 100%;
+    padding: 20px 24px 55px;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--black-3);
+    font-size: 13px;
+}
+
+.page-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--black-3);
+    margin: 0 0 16px;
+}
+
+/* Avisos */
+
+.alert-info {
+    background-color: #e7f3fe;
+    border: 1px solid #b8daff;
+    color: var(--black-3);
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* Seções */
+
+.form-justificativa {
+    background: var(--white);
+    border-radius: 6px;
+}
+
+.form-section {
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.section-header {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--black-3);
+    padding: 10px 16px;
+    background-color: #f2f2f2;
+    border-bottom: 1px solid #d9d9d9;
+}
+
+.section-header-aprovada {
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+}
+
+.section-header-rejeitada {
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+}
+
+/* Campos */
+
+.form-group {
+    margin-bottom: 0;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0;
+    font-weight: 500;
+    color: var(--black-3);
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.form-section > .form-group {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: 12px;
+    align-items: start;
+    padding: 14px 16px;
+    border-top: 1px solid #f2f2f2;
+}
+
+.form-section > .section-header + .form-group {
+    border-top: none;
+}
+
+.form-section > .form-group label {
+    padding-top: 8px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.form-row .form-group {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 16px;
+}
+
+.form-row .form-group + .form-group {
+    border-left: 1px solid #f2f2f2;
+}
+
+.readonly-field {
+    padding: 8px 10px;
+    background-color: #f9f9f9;
+    border: 1px solid #e6e6e6;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--black-3);
+    min-height: 18px;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.pre-wrap {
+    white-space: pre-wrap;
+}
+
+.btn-link-anexo {
+    color: var(--blue-3, #0066cc);
+    text-decoration: none;
+    font-size: 13px;
+    padding-top: 8px;
+}
+
+.btn-link-anexo:hover {
+    text-decoration: underline;
+}
+
+/* Status */
+
+.status-header {
+    text-align: center;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #f2f2f2;
+    border-radius: 6px;
+    border: 1px solid #d9d9d9;
+}
+
+.status-titulo {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--black-3);
+}
+
+.status-mensagem {
+    margin: 8px 0 0;
+    font-size: 12px;
+}
+
+.status-pendente  { color: #856404; }
+.status-aprovada  { color: #155724; }
+.status-rejeitada { color: #721c24; }
+
+.etiqueta-status {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 15px;
+    border: 1px solid;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #222;
+}
+
+.etiqueta-pendente  { background: #fffed0; border-color: #e4d000; }
+.etiqueta-aprovada  { background: #c9fbd3; border-color: #19b43b; }
+.etiqueta-rejeitada { background: #ffcccc; border-color: #e08a8a; }
+
+/* Botões */
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-block;
+    transition: background-color 0.2s, box-shadow 0.2s;
+    text-align: center;
+    font-family: inherit;
+    line-height: 1.4;
+}
+
+.btn-success {
+    background-color: var(--green);
+    color: var(--white);
+}
+
+.btn-success:hover {
+    background-color: var(--green-3, #219a54);
+    box-shadow: 0 2px 8px rgba(39, 174, 96, 0.25);
+}
+
+.btn-secondary {
+    background-color: #95a5a6;
+    color: #fff;
+}
+
+.btn-secondary:hover {
+    background-color: #7f8c8d;
+}
+
+.btn-danger {
+    background-color: var(--red);
+    color: var(--white);
+}
+
+.btn-danger:hover {
+    background-color: var(--red-3, #c0392b);
+}
+
+.btn-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-disabled:hover {
+    opacity: 0.6;
+    box-shadow: none;
+}
+
+.acoes-supervisor {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.form-inline {
+    display: inline;
+}
+
+/* Modal de indeferimento */
+
+.modal-overlay {
+    display: none;            /* o JS exibe ao clicar em "Indeferir" */
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+}
+
+.modal-box {
+    position: absolute;       /* centraliza mesmo que o JS use display:block ou flex */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--white);
+    padding: 24px;
+    border-radius: 8px;
+    max-width: 500px;
+    width: 90%;
+    box-sizing: border-box;
+    border: 1px solid #d9d9d9;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.modal-titulo-rejeitar {
+    margin: 0 0 12px;
+    color: #721c24;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.modal-texto {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--grey-2);
+}
+
+.modal-acoes {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.modal-box .form-group {
+    display: block;
+}
+
+.modal-box textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 80px;
+    box-sizing: border-box;
+}
+
+.modal-box textarea:focus {
+    border-color: var(--green);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(39, 174, 96, 0.15);
+}
+
+/* Responsividade */
+
+@media (max-width: 700px) {
+    .justificativa-page {
+        padding: 14px 10px 40px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .form-row .form-group + .form-group {
+        border-left: none;
+        border-top: 1px solid #f2f2f2;
+    }
+
+    .form-row .form-group,
+    .form-section > .form-group {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .form-group label,
+    .form-section > .form-group label {
+        text-align: left;
+        padding-top: 0;
+    }
+
+    .form-actions,
+    .acoes-supervisor {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .form-inline .btn {
+        width: 100%;
+    }
+}

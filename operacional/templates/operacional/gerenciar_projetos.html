@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gerenciar Projetos{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/projetos.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="projetos-page">
+
+    <div class="projetos-breadcrumb">
+        Início &gt; Gerenciar Projetos
+    </div>
+
+    <div class="projetos-header">
+        <div>
+            <h1>Gerenciar Projetos</h1>
+            <p>Projetos cadastrados, seus responsáveis e bolsistas.</p>
+        </div>
+
+        <a class="btn-novo-projeto" href="{% url 'operacional:criar_projeto' %}">
+            <img src="{% static 'operacional/img/mais.png' %}" alt="" class="icone">
+            Novo projeto
+        </a>
+    </div>
+
+    {% for message in messages %}
+        <p class="projetos-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <details class="projetos-panel" open>
+        <summary>Projetos cadastrados</summary>
+
+        <div class="projetos-content">
+            <div class="tabela-container">
+                <table class="projetos-table">
+
+                    <thead>
+                        <tr>
+                            <th>Projeto</th>
+                            <th>Categoria</th>
+                            <th>Status</th>
+                            <th>Período</th>
+                            <th>Responsáveis</th>
+                            <th>Bolsistas ativos</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for projeto in projetos %}
+                            <tr>
+                                <td>{{ projeto.nome }}</td>
+                                <td>{{ projeto.categoria.nome }}</td>
+                                <td>
+                                    <span class="status {{ projeto.status_do_projeto|lower }}">{{ projeto.get_status_do_projeto_display }}</span>
+                                </td>
+                                <td>{{ projeto.data_inicio|date:"d/m/Y" }} a {{ projeto.data_fim|date:"d/m/Y" }}</td>
+                                <td>{{ projeto.total_responsaveis }}</td>
+                                <td>{{ projeto.total_bolsistas }}</td>
+                                <td>
+                                    <a class="btn-detalhar" href="{% url 'operacional:detalhar_projeto' projeto.pk %}">Detalhar</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="projetos-vazio">Ainda não há projetos cadastrados.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </details>
+
+</div>
+{% endblock %}
