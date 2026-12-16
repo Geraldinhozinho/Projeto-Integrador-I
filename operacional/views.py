@@ -1300,7 +1300,15 @@ class DetalharTarefaBolsaView(LoginNecessarioMixin, DetailView):
             self.request.session.get('tipo_usuario') == 'supervisor'
         )
 
+        supervisores = Supervisor.objects.filter(
+                setor__bolsas=self.object.bolsa
+            ).distinct()
+
+        context['supervisores'] = supervisores
+        
         return context
+    
+    
     
 # ADICIONAR TAREFAS
 class AdicionarTarefasView(LoginNecessarioMixin, CreateView):
