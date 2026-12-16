@@ -100,3 +100,31 @@
     width: 20%;
     align-self: flex-end;
 }
+
+.btn-primary:hover{
+    background-color: #1fad34bb;
+
+}
+
+.btn-cancelar{
+    background-color: var(--red-2);
+    color: var(--white-5);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 20%;
+    align-self: flex-end;
+    text-decoration: none;
+    text-align: center;
+}
+
+.btn-cancelar:hover{
+    background-color: #e02f2fbb;
+}
+
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}

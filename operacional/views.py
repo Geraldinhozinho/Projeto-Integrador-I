@@ -1428,6 +1428,11 @@ class EditarTarefaBolsaView(LoginNecessarioMixin, UpdateView):
     model = TarefaBolsista
     form_class = EditarTarefaBolsaForm
     template_name = 'operacional/adicionar_tarefa.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['tipo'] = 'bolsa'
+        return context
 
     def get_success_url(self):
         return reverse(
@@ -1468,6 +1473,11 @@ class EditarTarefaProjetoView(LoginNecessarioMixin, UpdateView):
     form_class = EditarTarefaProjetoForm
     template_name = 'operacional/adicionar_tarefa.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['tipo'] = 'projeto'
+        return context
+    
     def get_success_url(self):
         return reverse(
             'operacional:detalhar_tarefa_projeto',
@@ -1761,7 +1771,7 @@ class DetalharProjetoView(SupervisorGeralProjetoNecessarioMixin, DetailView):
 class EditarProjetoView(SupervisorGeralProjetoNecessarioMixin, UpdateView):
     model = Projeto
     form_class = ProjetoForm
-    template_name = 'operacional/criar_projeto.html'  # reaproveita o mesmo template
+    template_name = 'operacional/criar_projeto.html'   
     success_url = reverse_lazy('operacional:gerenciar_projetos')
 
     def form_valid(self, form):

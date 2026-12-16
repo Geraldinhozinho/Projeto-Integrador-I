@@ -14,13 +14,16 @@
 <div class="add_tarefas-page">
 
     <div class="minhas_tarefas-breadcrumb">
-        Início > Minhas Tarefas > Nova Tarefa
+        Início > Minhas Tarefas > {% if object %}Editar Tarefa{% else %}Nova Tarefa{% endif %}
     </div>
 
     <div class="agenda-header">
         <div>
-            {% if tipo == 'bolsa' %}
-                <h1>Nova Tarefa de Bolsa{% if objeto.titulo %} - {{ objeto.titulo }}{% endif %}</h1>
+            {% if object %}
+                <h1>Editar Tarefa</h1>
+
+            {% elif tipo == 'bolsa' %}
+                <h1>Nova Tarefa de Bolsa - {{ objeto.titulo }}</h1>
 
             {% elif tipo == 'projeto' %}
                 <h1>Nova Tarefa de Projeto - {{ projeto.nome }}</h1>
@@ -142,8 +145,42 @@
                     {{ form.anexo.errors }}
                 </div>
             {% endif %}
+                <p>TIPO: {{ tipo }}</p>
+            {% if object %}
+                {% if tipo == 'projeto' %}
+                    <div class="form-buttons">
+                        <button type="submit" class="btn-primary">Editar Tarefa</button>
+                        <a class="btn-cancelar" href="{% url 'operacional:detalhar_tarefa_projeto'  object.id %}">Cancelar</a>
+                    </div>
+                {% elif tipo == 'bolsa' %}
+                    <div class="form-buttons">
+                        <button type="submit" class="btn-primary">Editar Tarefa</button>
+                        <a class="btn-cancelar" href="{% url 'operacional:detalhar_tarefa_bolsa'  object.id %}">Cancelar</a>
+                    </div>
+                {% endif %}
+           {% else %}
+                <div class="form-buttons">
+                    <button type="submit" class="btn-primary">Adicionar Tarefa</button>
 
-            <button type="submit" class="btn-primary">Adicionar Tarefa</button>
+                    {% if tipo == 'bolsa' %}
+                        <a class="btn-cancelar"
+                        href="{% url 'operacional:detalhes_minhas_tarefas' objeto.pk %}?tipo=bolsa">
+                            Cancelar
+                        </a>
+
+                    {% elif tipo == 'projeto' %}
+                        <a class="btn-cancelar"
+                        href="{% url 'operacional:detalhes_minhas_tarefas' projeto.pk %}?tipo=projeto">
+                            Cancelar
+                        </a>
+
+                    {% else %}
+                        <a class="btn-cancelar" href="{% url 'operacional:minhas_tarefas' %}">
+                            Cancelar
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
 
         </div>
     </form>
