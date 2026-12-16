@@ -67,6 +67,7 @@ header {
     position: absolute;
     right: -8px;
     top: -8px;
+    color: var(--white);
 }
 
 #botao_sino{

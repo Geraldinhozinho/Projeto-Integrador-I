@@ -30,12 +30,16 @@
             <header>
                 <div id="topo">
                     <a href="#"><img id="logo" src="{% static 'img/clockif_logo.svg' %}" alt=""></a>
-                    <div id="botao_sino">
-                        <span id="notificacao">21</span>
-                        <div id="icon">
-                            <img id="sino" src="{% static 'img/bell.svg' %}" alt="">
-                        </div>
-                    </div>
+                        <a href="{% url 'operacional:lista_avisos' %}" id="botao_sino">
+                            {% if quantidade_avisos > 0 %}
+                                <span id="notificacao">{{ quantidade_avisos }}</span>
+                            {% endif %}
+                             
+
+                            <div id="icon">
+                                <img id="sino" src="{% static 'img/bell.svg' %}" alt="Notificações">
+                            </div>
+                        </a>
                 </div>
 
                 

@@ -16,6 +16,7 @@ from .models import (
     Justificativa,
     CalendarioAcademico,
     TarefaBolsista,
+    Aviso,
 )
 
 
@@ -331,3 +332,11 @@ class CalendarioAcademicoAdmin(admin.ModelAdmin):
     list_display = ('descricao', 'tipo', 'data_inicio', 'data_fim')
     list_filter = ('tipo',)
     date_hierarchy = 'data_inicio'
+    
+  
+
+@admin.register(Aviso)
+class AvisoAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'data_criacao')
+    search_fields = ('titulo', 'mensagem')
+    ordering = ('-data_criacao',)

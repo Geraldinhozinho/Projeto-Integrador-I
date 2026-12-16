@@ -60,16 +60,14 @@ urlpatterns = [
     path('supervisores/', views.GerenciarSupervisoresView.as_view(), name='gerenciar_supervisores'),
     path('supervisores/novo/', views.CriarSupervisorView.as_view(), name='criar_supervisor'),
 
-    # path('tarefa/<int:pk>/', views.DetalharTarefaView.as_view(), name='detalhar_tarefa'),
-#     path(
-#         'clockif/detalhes-minhas-tarefas/<int:objeto_id>/',
-#         views.DetalhesMinhasTarefasView.as_view(),
-#         name='detalhes_minhas_tarefas'
-#     ),
+   
 
-#     path(
-#         'clockif/tarefa/<int:pk>/',
-#         views.DetalharTarefaView.as_view(),
-#         name='detalhar_tarefa'
-# ),
+
+
+
+
+    #AVISOS
+    path('avisos/', views.ListaAvisosView.as_view(), name='lista_avisos'),
+    path('avisos/<int:pk>/marcar-visto/', views.MarcarAvisoVistoView.as_view(), name='marcar_aviso_visto'
+    ),
 ]
