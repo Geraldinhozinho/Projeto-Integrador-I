@@ -32,6 +32,9 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-chave-reserva-
 # Debug: só será True se a variável no .env estiver exatamente como 'True'
 DEBUG = os.environ.get('DJANGO_DEBUG', 'False') == 'True'
 
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+
 # Allowed Hosts: pega a string do .env (ex: "meusite.com,192.168.1.50") e transforma em lista
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 

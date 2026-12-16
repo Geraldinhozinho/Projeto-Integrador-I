@@ -782,7 +782,7 @@ class AprovarRejeitarJustificativaView(LoginNecessarioMixin, View):
                         data=data_atual
                     ).update(
                         status='FALTA', 
-                        observacao=f'Justificativa indeferida: {motivo_rejeicao}'
+                        observacao=f'Justificativa indeferida'
                     )
                 data_atual += timedelta(days=1)
                 
