@@ -51,6 +51,8 @@ urlpatterns = [
     path('setores/novo/', views.CriarSetorView.as_view(), name='criar_setor'),
     path('setores/<int:pk>/', views.DetalharSetorView.as_view(), name='detalhar_setor'),
 
+    path("vinculos/<str:tipo>/<int:objeto_id>/adicionar-bolsista/", views.AdicionarBolsistaVinculoView.as_view(), name="adicionar_bolsista_vinculo"),
+
     path('projetos/', views.GerenciarProjetosView.as_view(), name='gerenciar_projetos'),
     path('projetos/novo/', views.CriarProjetoView.as_view(), name='criar_projeto'),
     path('projetos/<int:pk>/', views.DetalharProjetoView.as_view(), name='detalhar_projeto'),

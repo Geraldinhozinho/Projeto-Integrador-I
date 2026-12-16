@@ -5,6 +5,7 @@ from .models import Justificativa, ParticipacaoProjeto, Projeto, TarefaBolsista,
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.contrib.auth import get_user_model
 
 class JustificativaForm(forms.ModelForm):
     MOTIVO_CHOICES = [
@@ -561,3 +562,143 @@ class NovoSupervisorForm(forms.Form):
             )
         VinculoSupervisorProjeto.objects.create(supervisor=supervisor, projeto=d['projeto'])
         return supervisor, criado
+
+def rotulo_bolsista(bolsistas):
+    """Rótulo 'Nome (matrícula)'. Busca os nomes de uma vez, porque Bolsista.nome é property.
+    Quem ainda não fez o primeiro login aparece só com a matrícula."""
+    nomes = dict(
+        get_user_model().objects.filter(
+            username__in=[str(b.matricula) for b in bolsistas]
+        ).values_list('username', 'first_name')
+    )
+    return lambda b: f"{nomes.get(str(b.matricula)) or 'Bolsista'} ({b.matricula})"
+
+
+def bolsista_tem_principal(bolsista):
+    """Mesma regra do NovoBolsistaForm: bolsa ativa ou participação remunerada ativa."""
+    return (
+        VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        or ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True, tipo='REMUNERADO').exists()
+    )
+
+
+# --- campo "bolsista" na criação de tarefa feita por supervisor ---
+class NovaTarefaSupervisorForm(NovaTarefaForm):
+    bolsista_destino = forms.ModelChoiceField(
+        queryset=Bolsista.objects.none(),
+        label='Bolsista responsável',
+        empty_label='Selecione o bolsista',
+        widget=forms.Select(attrs={'class': 'form-control'}),
+    )
+
+    def __init__(self, *args, bolsistas=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        bolsistas = bolsistas if bolsistas is not None else Bolsista.objects.none()
+        campo = self.fields['bolsista_destino']
+        campo.queryset = bolsistas
+        campo.label_from_instance = rotulo_bolsista(bolsistas)
+        self.order_fields(['bolsista_destino'])  # primeiro campo do formulário
+
+
+# --- adicionar bolsista a uma bolsa / projeto ---
+class VinculoBaseForm(forms.ModelForm):
+    campo_origem = None  # 'bolsa' ou 'projeto'
+
+    def __init__(self, *args, objeto, supervisor, **kwargs):
+        kwargs.setdefault('instance', self._meta.model(**{self.campo_origem: objeto}))
+        super().__init__(*args, **kwargs)
+        self.objeto = objeto
+
+        bolsistas = self.bolsistas_disponiveis(objeto, supervisor)
+        campo = self.fields['bolsista']
+        campo.queryset = bolsistas
+        campo.empty_label = 'Selecione o bolsista'
+        campo.label_from_instance = rotulo_bolsista(bolsistas)
+        self.fields['data_inicio'].initial = timezone.localdate
+
+        for f in self.fields.values():
+            f.widget.attrs.setdefault('class', CLASSE['class'])
+
+    def clean(self):
+        cleaned = super().clean()
+        inicio, fim = cleaned.get('data_inicio'), cleaned.get('data_fim')
+        if inicio and fim and fim < inicio:
+            self.add_error('data_fim', 'A data de fim deve ser igual ou posterior à data de início.')
+        return cleaned
+
+    def _post_clean(self):
+        # sem bolsista válido, o clean() do model acessaria self.bolsista e quebraria
+        if 'bolsista' in self.errors:
+            return
+        super()._post_clean()
+
+
+class VinculoBolsaForm(VinculoBaseForm):
+    campo_origem = 'bolsa'
+
+    class Meta:
+        model = VinculoBolsistaBolsa
+        fields = ['bolsista', 'remuneracao', 'data_inicio', 'data_fim']
+        labels = {
+            'bolsista': 'Bolsista',
+            'remuneracao': 'Remuneração (R$)',
+            'data_inicio': 'Data de início',
+            'data_fim': 'Data de fim',
+        }
+        help_texts = {'remuneracao': 'Deixe em branco para usar o valor da bolsa.'}
+        widgets = {
+            'remuneracao': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
+            'data_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'data_fim': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+
+    @staticmethod
+    def bolsistas_disponiveis(bolsa, supervisor):
+        com_bolsa = VinculoBolsistaBolsa.objects.filter(ativo=True).values('bolsista_id')
+        remunerados = ParticipacaoProjeto.objects.filter(ativo=True, tipo='REMUNERADO').values('bolsista_id')
+        qs = Bolsista.objects.filter(ativo=True).exclude(pk__in=com_bolsa).exclude(pk__in=remunerados)
+        if not supervisor.is_supervisor_geral_bolsa:
+            qs = qs.filter(setor_id=supervisor.setor_id)
+        return qs.order_by('matricula')
+
+
+class ParticipacaoProjetoForm(VinculoBaseForm):
+    campo_origem = 'projeto'
+
+    class Meta:
+        model = ParticipacaoProjeto
+        fields = ['bolsista', 'tipo', 'remuneracao', 'data_inicio', 'data_fim']
+        labels = {
+            'bolsista': 'Bolsista',
+            'tipo': 'Tipo de participação',
+            'remuneracao': 'Remuneração (R$)',
+            'data_inicio': 'Data de início',
+            'data_fim': 'Data de fim',
+        }
+        help_texts = {'remuneracao': 'Só para participação remunerada.'}
+        widgets = {
+            'remuneracao': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
+            'data_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'data_fim': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+
+    @staticmethod
+    def bolsistas_disponiveis(projeto, supervisor):
+        no_projeto = ParticipacaoProjeto.objects.filter(projeto=projeto, ativo=True).values('bolsista_id')
+        return Bolsista.objects.filter(ativo=True).exclude(pk__in=no_projeto).order_by('matricula')
+
+    def clean(self):
+        cleaned = super().clean()
+        tipo, bolsista = cleaned.get('tipo'), cleaned.get('bolsista')
+
+        if tipo == 'VOLUNTARIO':
+            cleaned['remuneracao'] = None
+        elif tipo == 'REMUNERADO':
+            if bolsista and bolsista_tem_principal(bolsista):
+                self.add_error(None, 'Este bolsista já possui bolsa ou participação remunerada ativa. '
+                                     'Só é possível acrescentar participação voluntária.')
+            vagas = self.objeto.quantidade_bolsistas_remunerados
+            ocupadas = self.objeto.participacoes.filter(tipo='REMUNERADO', ativo=True).count()
+            if ocupadas >= vagas:
+                self.add_error('tipo', f'Todas as vagas remuneradas do projeto estão ocupadas ({ocupadas} de {vagas}).')
+        return cleaned
