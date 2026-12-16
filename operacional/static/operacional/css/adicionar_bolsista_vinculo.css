@@ -1,0 +1,238 @@
+/* ================================
+   ADICIONAR BOLSISTA A PROJETO / BOLSA
+================================ */
+
+.pessoas-page {
+    width: 100%;
+    padding: 10px 15px 25px;
+    color: #252525;
+    box-sizing: border-box;
+}
+
+/* Breadcrumb */
+
+.pessoas-breadcrumb {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 20px;
+}
+
+.pessoas-breadcrumb a {
+    color: #888;
+    text-decoration: none;
+}
+
+.pessoas-breadcrumb a:hover {
+    color: #008879;
+}
+
+/* Cabeçalho */
+
+.pessoas-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.pessoas-header h1 {
+    font-size: 23px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    color: #171923;
+}
+
+.pessoas-header p {
+    font-size: 12px;
+    color: #888;
+    margin: 0;
+}
+
+/* Mensagens */
+
+.pessoas-message {
+    padding: 10px 14px;
+    border-radius: 9px;
+    font-size: 12px;
+    margin: 0 0 14px;
+    background: #f0f0f0;
+    color: #222;
+}
+
+.pessoas-message.success { background: #c9fbd3; }
+.pessoas-message.error   { background: #ffcccc; }
+.pessoas-message.warning { background: #ffffcc; }
+
+/* Painel */
+
+.pessoas-panel {
+    border: 1px solid #159b8b;
+    border-radius: 9px;
+    overflow: hidden;
+    margin-bottom: 17px;
+    background: white;
+}
+
+.pessoas-panel-titulo {
+    padding: 10px 14px;
+    background: #f3fdfb;
+    border-bottom: 1px solid #159b8b;
+    color: #008879;
+    font-size: 22px;
+    font-weight: 400;
+}
+
+/* Formulário */
+
+.form-content {
+    padding: 26px 2%;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 5%;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.form-field.full {
+    grid-column: 1 / -1;
+}
+
+.form-field label {
+    font-size: 14px;
+    color: #333;
+}
+
+.form-field input,
+.form-field select,
+.gerenciar-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d0d0d0;
+    border-radius: 9px;
+    background: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    color: #222;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.gerenciar-input:focus {
+    outline: none;
+    border-color: #159b8b;
+    box-shadow: 0 0 0 2px rgba(21, 155, 139, 0.15);
+}
+
+.form-field small {
+    font-size: 12px;
+    color: #888;
+}
+
+.form-errors,
+.errorlist {
+    color: #c0392b;
+    font-size: 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.form-errors {
+    margin-bottom: 14px;
+}
+
+/* Botões */
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 26px;
+}
+
+.btn-salvar,
+.btn-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 30px;
+    padding: 9px 22px;
+    min-width: 130px;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    transition: 0.2s;
+}
+
+.btn-salvar {
+    background: #19b43b;
+    color: #fff;
+}
+
+.btn-salvar:hover {
+    background: #139b30;
+}
+
+.btn-cancelar {
+    background: #dedede;
+    color: #333;
+}
+
+.btn-cancelar:hover,
+.btn-cancelar:focus {
+    background: #cecece;
+    text-decoration: none;
+}
+
+/* Responsividade */
+
+@media (max-width: 650px) {
+    .pessoas-page {
+        padding: 10px 8px 20px;
+    }
+
+    .pessoas-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .pessoas-header h1 {
+        font-size: 20px;
+    }
+
+    .pessoas-panel-titulo {
+        font-size: 18px;
+        padding: 11px;
+    }
+
+    .form-content {
+        padding: 18px 12px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .form-actions a,
+    .form-actions button {
+        width: 100%;
+    }
+}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Adicionar Bolsista{% endblock %}
+
+{% block css_personalizado %}
+    <link rel="stylesheet" href="{% static 'operacional/css/adicionar_bolsista_vinculo.css' %}">
+{% endblock %}
+
+{% block main %}
+<div class="pessoas-page">
+
+    <div class="pessoas-breadcrumb">
+        Início &gt; <a href="{{ url_voltar }}">Minhas Tarefas</a> &gt; Adicionar bolsista
+    </div>
+
+    <div class="pessoas-header">
+        <div>
+            <h1>Adicionar bolsista</h1>
+            <p>
+                {% if tipo_origem == 'projeto' %}Projeto: {{ objeto.nome }}{% else %}Bolsa: {{ objeto.titulo }}{% endif %}
+            </p>
+        </div>
+    </div>
+
+    {% for message in messages %}
+        <p class="pessoas-message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <div class="pessoas-panel">
+        <div class="pessoas-panel-titulo">Dados do vínculo</div>
+
+        <form method="post" class="form-content">
+            {% csrf_token %}
+
+            {% if sem_bolsistas %}
+                <p class="pessoas-message warning">
+                    Não há bolsistas disponíveis para adicionar. Para cadastrar um novo, use "Novo bolsista" em Meus Bolsistas.
+                </p>
+            {% endif %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="form-grid">
+                {% include 'operacional/_campo_form.html' with campo=form.bolsista classe='full' %}
+                {% if tipo_origem == 'projeto' %}
+                    {% include 'operacional/_campo_form.html' with campo=form.tipo classe='' %}
+                {% endif %}
+                {% include 'operacional/_campo_form.html' with campo=form.remuneracao classe='' %}
+                {% include 'operacional/_campo_form.html' with campo=form.data_inicio classe='' %}
+                {% include 'operacional/_campo_form.html' with campo=form.data_fim classe='' %}
+            </div>
+
+            <div class="form-actions">
+                <a class="btn-cancelar" href="{{ url_voltar }}">Cancelar</a>
+                <button type="submit" class="btn-salvar">Adicionar</button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
