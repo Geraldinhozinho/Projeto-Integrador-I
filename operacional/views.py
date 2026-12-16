@@ -12,6 +12,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth import get_user_model
 from django.urls import reverse, reverse_lazy
 from django.conf import settings
+from django.db.models import Exists, OuterRef
 
 from django.contrib import messages
 from django.contrib.staticfiles import finders
@@ -28,7 +29,8 @@ import holidays
 
 from django.views.generic import CreateView, RedirectView, TemplateView, ListView, DetailView, View, UpdateView, FormView
 
-from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa)
+
+from .models import (Bolsa, Bolsista, AgendaSupervisor, AgendaBolsista, Frequencia, Justificativa, Supervisor, Setor, Projeto, TarefaBolsista, CalendarioAcademico, ParticipacaoProjeto, VinculoBolsistaBolsa, Aviso, AvisoVisualizacao)
 
 from .forms import CalendarioAcademicoForm, EditarTarefaProjetoForm, JustificativaForm, JustificativaAcaoForm, NovaTarefaForm, EditarTarefaBolsaForm, SetorForm, ProjetoForm, NovoBolsistaForm, NovoSupervisorForm, NovaTarefaSupervisorForm, VinculoBolsaForm, ParticipacaoProjetoForm
 from .mixins import LoginNecessarioMixin
@@ -366,6 +368,22 @@ def gerar_pdf_frequencia(request, bolsista_id, mes, ano):
     return HttpResponse('Erro ao gerar PDF', status=500)
 
 NOMES_OBSERVACAO = dict(Frequencia.OBSERVACAO_CHOICES)
+
+def supervisor_pode_gerenciar(supervisor, tipo, objeto):
+    """Quem pode adicionar bolsistas e criar tarefas num projeto ou bolsa."""
+    if tipo == 'projeto':
+        return (
+            supervisor.is_supervisor_geral_projeto
+            or objeto.responsaveis.filter(pk=supervisor.pk).exists()
+        )
+    if tipo == 'bolsa':
+        if supervisor.is_supervisor_geral_bolsa:
+            return True
+        return bool(supervisor.setor_id) and objeto.setores.filter(pk=supervisor.setor_id).exists()
+    return False
+
+def url_detalhes_tarefas(tipo, objeto_id):
+    return reverse('operacional:detalhes_minhas_tarefas', kwargs={'objeto_id': objeto_id}) + f'?tipo={tipo}'
 
 
 # FREQUÊNCIA
@@ -1901,25 +1919,6 @@ class CriarSupervisorView(SupervisorGeralMixin, FormView):
             )
         return super().form_valid(form)
 
-    MeusBolsistasView
-
-def supervisor_pode_gerenciar(supervisor, tipo, objeto):
-    """Quem pode adicionar bolsistas e criar tarefas num projeto ou bolsa."""
-    if tipo == 'projeto':
-        return (
-            supervisor.is_supervisor_geral_projeto
-            or objeto.responsaveis.filter(pk=supervisor.pk).exists()
-        )
-    if tipo == 'bolsa':
-        if supervisor.is_supervisor_geral_bolsa:
-            return True
-        return bool(supervisor.setor_id) and objeto.setores.filter(pk=supervisor.setor_id).exists()
-    return False
-
-
-def url_detalhes_tarefas(tipo, objeto_id):
-    return reverse('operacional:detalhes_minhas_tarefas', kwargs={'objeto_id': objeto_id}) + f'?tipo={tipo}'
-
 class AdicionarBolsistaVinculoView(SupervisorLogadoMixin, FormView):
     template_name = 'operacional/adicionar_bolsista_vinculo.html'
 
@@ -1961,3 +1960,44 @@ class AdicionarBolsistaVinculoView(SupervisorLogadoMixin, FormView):
         context['url_voltar'] = url_detalhes_tarefas(self.tipo, self.objeto.pk)
         context['sem_bolsistas'] = not context['form'].fields['bolsista'].queryset.exists()
         return context
+    
+    
+
+
+
+
+
+# AVISOS
+
+class ListaAvisosView(LoginNecessarioMixin, ListView):
+    model = Aviso
+    template_name = 'operacional/lista_avisos.html'
+    context_object_name = 'avisos'
+    ordering = ['-data_criacao']
+
+    def get_queryset(self):
+        visualizados = AvisoVisualizacao.objects.filter(
+            aviso=OuterRef('pk'),
+            usuario=self.request.user
+        )
+
+        return Aviso.objects.annotate(
+            lido=Exists(visualizados)
+        ).order_by('-data_criacao')
+
+class MarcarAvisoVistoView(LoginNecessarioMixin, View):
+
+    def post(self, request, pk):
+        aviso = get_object_or_404(Aviso, pk=pk)
+
+        AvisoVisualizacao.objects.get_or_create(
+            aviso=aviso,
+            usuario=request.user
+        )
+
+        messages.success(request, 'Aviso marcado como visto!')
+
+        return redirect('operacional:lista_avisos')
+    MeusBolsistasView
+
+
