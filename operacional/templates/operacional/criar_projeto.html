@@ -54,7 +54,45 @@
                     {{ form.categoria }}
                     {{ form.categoria.errors }}
                 </div>
+                <div class="form-field full">
+                    <label>{{ form.responsaveis.label }}</label>
 
+                    <div class="lista-resp">
+                        <div class="lista-resp-topo">
+                            <input type="search" id="busca-resp" placeholder="Buscar por nome ou matrícula" aria-label="Buscar responsáveis por nome ou matrícula">
+                            <span id="contador-resp" class="resp-contador" aria-live="polite"></span>
+                        </div>
+
+                        <ul class="lista-resp-itens">
+                            {% for checkbox in form.responsaveis %}
+                                {% with supervisor=checkbox.data.value.instance %}
+                                <li class="resp-item" data-search="{{ supervisor.nome|lower }} {{ supervisor.matricula }}">
+                                    <label for="{{ checkbox.id_for_label }}">
+                                        {{ checkbox.tag }}
+                                        <span class="resp-nome">{{ supervisor.nome }} <small>({{ supervisor.matricula }})</small></span>
+                                        <span class="resp-tipo">
+                                            {% if supervisor.is_supervisor_geral_bolsa %}
+                                                Supervisor geral de bolsa
+                                            {% elif supervisor.is_supervisor_geral_projeto %}
+                                                Supervisor geral de projeto
+                                            {% elif supervisor.setor %}
+                                                Setor: {{ supervisor.setor.nome }}
+                                            {% else %}
+                                                Supervisor
+                                            {% endif %}
+                                        </span>
+                                    </label>
+                                </li>
+                                {% endwith %}
+                            {% empty %}
+                                <li class="resp-vazio">Nenhum supervisor ativo cadastrado.</li>
+                            {% endfor %}
+                            <li class="resp-vazio" id="resp-sem-resultado" hidden>Nenhum supervisor encontrado.</li>
+                        </ul>
+                    </div>
+                    <small>{{ form.responsaveis.help_text }}</small>
+                    {{ form.responsaveis.errors }}
+                </div>
                 <div class="form-field">
                     <label for="{{ form.status_do_projeto.id_for_label }}">{{ form.status_do_projeto.label }}</label>
                     {{ form.status_do_projeto }}
@@ -86,13 +124,6 @@
                 </div>
 
                 <div class="form-field full">
-                    <label for="{{ form.responsaveis.id_for_label }}">{{ form.responsaveis.label }}</label>
-                    {{ form.responsaveis }}
-                    <small>{{ form.responsaveis.help_text }}</small>
-                    {{ form.responsaveis.errors }}
-                </div>
-
-                <div class="form-field full">
                     <label for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>
                     {{ form.descricao }}
                     {{ form.descricao.errors }}
@@ -108,4 +139,44 @@
     </div>
 
 </div>
+{% endblock %}
+
+{% block js_personalizado %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchInput = document.getElementById('busca-resp');
+        const items = Array.from(document.querySelectorAll('.resp-item'));
+        const counter = document.getElementById('contador-resp');
+        const noResults = document.getElementById('resp-sem-resultado');
+
+        if (!searchInput || !counter) return;
+
+        const normalize = value => value
+            .toLocaleLowerCase('pt-BR')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+
+        function updateList() {
+            const query = normalize(searchInput.value.trim());
+            let visible = 0;
+            let selected = 0;
+
+            items.forEach(item => {
+                const matches = normalize(item.dataset.search || '').includes(query);
+                item.hidden = !matches;
+                if (matches) visible += 1;
+                if (item.querySelector('input[type="checkbox"]').checked) selected += 1;
+            });
+
+            if (noResults) noResults.hidden = visible > 0;
+            counter.textContent = `${selected} selecionado(s) · ${visible} encontrado(s)`;
+        }
+
+        searchInput.addEventListener('input', updateList);
+        document.querySelectorAll('.resp-item input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', updateList);
+        });
+        updateList();
+    });
+</script>
 {% endblock %}

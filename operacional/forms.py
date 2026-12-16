@@ -298,10 +298,11 @@ class SetorForm(forms.ModelForm):
 
 class ProjetoForm(forms.ModelForm):
     responsaveis = forms.ModelMultipleChoiceField(
-        queryset=Supervisor.objects.filter(ativo=True, setor__isnull=True).order_by('nome'),
+        queryset=Supervisor.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
         required=False,
         label='Responsáveis',
-        help_text='Segure Ctrl (ou Cmd) para selecionar mais de um.',
+        help_text='Pesquise por nome ou matrícula e selecione os supervisores responsáveis.',
     )
 
     class Meta:
@@ -330,12 +331,15 @@ class ProjetoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        qs = Q(ativo=True, setor__isnull=True)
+        qs = Q(ativo=True)
         if self.instance.pk:
-            # mantém responsáveis atuais, mesmo inativos, para não perdê-los ao salvar
+            # Keep current assignees available in case they are now inactive.
             qs |= Q(pk__in=self.instance.responsaveis.values_list('pk', flat=True))
             self.fields['responsaveis'].initial = self.instance.responsaveis.all()
         self.fields['responsaveis'].queryset = Supervisor.objects.filter(qs).order_by('nome')
+        self.fields['responsaveis'].label_from_instance = (
+            lambda supervisor: f'{supervisor.nome} ({supervisor.matricula})'
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -563,26 +567,30 @@ class NovoSupervisorForm(forms.Form):
         VinculoSupervisorProjeto.objects.create(supervisor=supervisor, projeto=d['projeto'])
         return supervisor, criado
 
+
 def rotulo_bolsista(bolsistas):
-    """Rótulo 'Nome (matrícula)'. Busca os nomes de uma vez, porque Bolsista.nome é property.
-    Quem ainda não fez o primeiro login aparece só com a matrícula."""
+    """Rótulo 'Nome (matrícula)' sem consultar o nome de cada bolsista individualmente."""
     nomes = dict(
         get_user_model().objects.filter(
             username__in=[str(b.matricula) for b in bolsistas]
         ).values_list('username', 'first_name')
     )
-    return lambda b: f"{nomes.get(str(b.matricula)) or 'Bolsista'} ({b.matricula})"
-
-
-def bolsista_tem_principal(bolsista):
-    """Mesma regra do NovoBolsistaForm: bolsa ativa ou participação remunerada ativa."""
-    return (
-        VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
-        or ParticipacaoProjeto.objects.filter(bolsista=bolsista, ativo=True, tipo='REMUNERADO').exists()
+    return lambda bolsista: (
+        f"{nomes.get(str(bolsista.matricula)) or 'Bolsista'} ({bolsista.matricula})"
     )
 
 
-# --- campo "bolsista" na criação de tarefa feita por supervisor ---
+def bolsista_tem_principal(bolsista):
+    return (
+        VinculoBolsistaBolsa.objects.filter(bolsista=bolsista, ativo=True).exists()
+        or ParticipacaoProjeto.objects.filter(
+            bolsista=bolsista,
+            ativo=True,
+            tipo='REMUNERADO',
+        ).exists()
+    )
+
+
 class NovaTarefaSupervisorForm(NovaTarefaForm):
     bolsista_destino = forms.ModelChoiceField(
         queryset=Bolsista.objects.none(),
@@ -597,12 +605,11 @@ class NovaTarefaSupervisorForm(NovaTarefaForm):
         campo = self.fields['bolsista_destino']
         campo.queryset = bolsistas
         campo.label_from_instance = rotulo_bolsista(bolsistas)
-        self.order_fields(['bolsista_destino'])  # primeiro campo do formulário
+        self.order_fields(['bolsista_destino'])
 
 
-# --- adicionar bolsista a uma bolsa / projeto ---
 class VinculoBaseForm(forms.ModelForm):
-    campo_origem = None  # 'bolsa' ou 'projeto'
+    campo_origem = None
 
     def __init__(self, *args, objeto, supervisor, **kwargs):
         kwargs.setdefault('instance', self._meta.model(**{self.campo_origem: objeto}))
@@ -616,8 +623,8 @@ class VinculoBaseForm(forms.ModelForm):
         campo.label_from_instance = rotulo_bolsista(bolsistas)
         self.fields['data_inicio'].initial = timezone.localdate
 
-        for f in self.fields.values():
-            f.widget.attrs.setdefault('class', CLASSE['class'])
+        for field in self.fields.values():
+            field.widget.attrs.setdefault('class', CLASSE['class'])
 
     def clean(self):
         cleaned = super().clean()
@@ -627,7 +634,6 @@ class VinculoBaseForm(forms.ModelForm):
         return cleaned
 
     def _post_clean(self):
-        # sem bolsista válido, o clean() do model acessaria self.bolsista e quebraria
         if 'bolsista' in self.errors:
             return
         super()._post_clean()
@@ -655,8 +661,13 @@ class VinculoBolsaForm(VinculoBaseForm):
     @staticmethod
     def bolsistas_disponiveis(bolsa, supervisor):
         com_bolsa = VinculoBolsistaBolsa.objects.filter(ativo=True).values('bolsista_id')
-        remunerados = ParticipacaoProjeto.objects.filter(ativo=True, tipo='REMUNERADO').values('bolsista_id')
-        qs = Bolsista.objects.filter(ativo=True).exclude(pk__in=com_bolsa).exclude(pk__in=remunerados)
+        remunerados = ParticipacaoProjeto.objects.filter(
+            ativo=True,
+            tipo='REMUNERADO',
+        ).values('bolsista_id')
+        qs = Bolsista.objects.filter(ativo=True).exclude(
+            pk__in=com_bolsa
+        ).exclude(pk__in=remunerados)
         if not supervisor.is_supervisor_geral_bolsa:
             qs = qs.filter(setor_id=supervisor.setor_id)
         return qs.order_by('matricula')
@@ -684,8 +695,13 @@ class ParticipacaoProjetoForm(VinculoBaseForm):
 
     @staticmethod
     def bolsistas_disponiveis(projeto, supervisor):
-        no_projeto = ParticipacaoProjeto.objects.filter(projeto=projeto, ativo=True).values('bolsista_id')
-        return Bolsista.objects.filter(ativo=True).exclude(pk__in=no_projeto).order_by('matricula')
+        no_projeto = ParticipacaoProjeto.objects.filter(
+            projeto=projeto,
+            ativo=True,
+        ).values('bolsista_id')
+        return Bolsista.objects.filter(ativo=True).exclude(
+            pk__in=no_projeto
+        ).order_by('matricula')
 
     def clean(self):
         cleaned = super().clean()
@@ -695,10 +711,20 @@ class ParticipacaoProjetoForm(VinculoBaseForm):
             cleaned['remuneracao'] = None
         elif tipo == 'REMUNERADO':
             if bolsista and bolsista_tem_principal(bolsista):
-                self.add_error(None, 'Este bolsista já possui bolsa ou participação remunerada ativa. '
-                                     'Só é possível acrescentar participação voluntária.')
+                self.add_error(
+                    None,
+                    'Este bolsista já possui bolsa ou participação remunerada ativa. '
+                    'Só é possível acrescentar participação voluntária.',
+                )
             vagas = self.objeto.quantidade_bolsistas_remunerados
-            ocupadas = self.objeto.participacoes.filter(tipo='REMUNERADO', ativo=True).count()
+            ocupadas = self.objeto.participacoes.filter(
+                tipo='REMUNERADO',
+                ativo=True,
+            ).count()
             if ocupadas >= vagas:
-                self.add_error('tipo', f'Todas as vagas remuneradas do projeto estão ocupadas ({ocupadas} de {vagas}).')
+                self.add_error(
+                    'tipo',
+                    f'Todas as vagas remuneradas do projeto estão ocupadas ({ocupadas} de {vagas}).',
+                )
         return cleaned
+
